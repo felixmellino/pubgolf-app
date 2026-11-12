@@ -194,6 +194,22 @@ function PlayerSheet({ player, onClose }: { player: PlayerRow | "new"; onClose: 
             </div>
           </div>
         )}
+        {editing && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3">
+            <p className="text-sm text-muted">
+              {editing.claimed_at ? "Picked on a phone. Reset if they picked wrong or switched phones." : "Not picked by anyone yet."}
+            </p>
+            {editing.claimed_at && (
+              <Button
+                className="min-h-10 shrink-0 px-4 text-sm"
+                disabled={busy}
+                onClick={() => run(() => runAdmin({ action: "releaseClaim", playerId: editing.id }))}
+              >
+                Reset
+              </Button>
+            )}
+          </div>
+        )}
         <Button
           variant="primary"
           block
@@ -326,7 +342,8 @@ export function PlayersSection() {
             >
               <Avatar name={p.name} color={team?.color} size={34} />
               <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
-              <span className="truncate text-xs text-muted">{team?.name ?? "–"}</span>
+              <span className={cx("shrink-0 text-xs", p.claimed_at ? "text-brand" : "text-faint")}>{p.claimed_at ? "picked" : "open"}</span>
+              <span className="w-24 truncate text-right text-xs text-muted">{team?.name ?? "–"}</span>
               <EditIcon size={16} className="text-faint" />
             </button>
           );

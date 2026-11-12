@@ -4,7 +4,7 @@ import type { BarRow, PenaltyLogRow, PlayerRow, ScoreRow } from "@/lib/types";
 
 const bar = (id: string, par: number): BarRow =>
   ({ id, event_id: "e", par, position: 1, name: id.toUpperCase(), address: "", maps_url: "", drink: "", note: "", created_at: "" });
-const player = (id: string): PlayerRow => ({ id, event_id: "e", team_id: null, name: id, emoji: "", created_at: "" });
+const player = (id: string): PlayerRow => ({ id, event_id: "e", team_id: null, name: id, emoji: "", claimed_at: null, created_at: "" });
 const score = (player_id: string, bar_id: string, strokes: number): ScoreRow =>
   ({ id: `${player_id}${bar_id}`, event_id: "e", player_id, bar_id, strokes, updated_at: "" });
 const pen = (player_id: string, strokes: number): PenaltyLogRow => ({

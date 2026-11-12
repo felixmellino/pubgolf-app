@@ -35,6 +35,8 @@ export interface PlayerRow {
   team_id: string | null;
   name: string;
   emoji: string;
+  /** Set once a device has picked this character (see player_claims). */
+  claimed_at: string | null;
   created_at: string;
 }
 

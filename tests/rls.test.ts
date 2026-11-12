@@ -91,8 +91,9 @@ describe.each(CLIENT_ROLES)("database role %s", (role) => {
     expect((res.rows[0] as { n: number }).n).toBeGreaterThan(0);
   });
 
-  it("cannot read admin token hashes", async () => {
+  it("cannot read admin token hashes or device claims", async () => {
     await expectDenied(role, "select * from event_secrets");
+    await expectDenied(role, "select * from player_claims");
   });
 
   it("cannot change scores (insert, update, delete, upsert)", async () => {
@@ -130,6 +131,8 @@ describe.each(CLIENT_ROLES)("database role %s", (role) => {
       `delete from penalty_log`,
       `insert into audit_log (event_id, action, entity) values ('${ids.event}', 'hack', 'x')`,
       `delete from audit_log`,
+      `insert into player_claims (player_id, event_id, device_hash) values ('${ids.player}', '${ids.event}', '${"d".repeat(64)}')`,
+      `update players set claimed_at = now()`,
     ];
     for (const sql of statements) await expectDenied(role, sql);
   });

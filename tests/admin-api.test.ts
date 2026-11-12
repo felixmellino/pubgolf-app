@@ -11,6 +11,7 @@ vi.mock("@/lib/server/supabase-admin", () => ({ getAdminDb: () => fake.db.client
 
 const { POST: adminPOST } = await import("@/app/api/events/[eventId]/admin/route");
 const { POST: sessionPOST } = await import("@/app/api/admin/session/route");
+const { POST: claimPOST } = await import("@/app/api/events/[eventId]/claim/route");
 
 const EVENT_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const EVENT_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -157,10 +158,69 @@ describe("teams", () => {
   });
 });
 
-describe("participants", () => {
-  it("have no write endpoint at all (self-join was removed)", async () => {
-    const { existsSync } = await import("node:fs");
-    expect(existsSync("src/app/api/events/[eventId]/join")).toBe(false);
+describe("character claims (one device per character)", () => {
+  const P2 = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const phoneA = "device-a-0123456789abcdef";
+  const phoneB = "device-b-0123456789abcdef";
+
+  function claim(playerId: string, deviceToken: string, eventId = EVENT_A, extra: Record<string, unknown> = {}) {
+    return claimPOST(
+      new Request(`http://test/api/events/${eventId}/claim`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ playerId, deviceToken, ...extra }),
+      }),
+      { params: Promise.resolve({ eventId }) },
+    );
+  }
+
+  beforeEach(() => {
+    fake.db.tables.players.push({ id: P2, event_id: EVENT_A, name: "Ben", emoji: "", claimed_at: null });
+    fake.db.tables.player_claims = [];
+  });
+
+  it("lets a device claim a free character, idempotently", async () => {
+    expect((await claim(PLAYER, phoneA)).status).toBe(200);
+    expect((await claim(PLAYER, phoneA)).status).toBe(200);
+    expect(fake.db.tables.player_claims).toHaveLength(1);
+    expect(fake.db.tables.players[0].claimed_at).toBeTruthy();
+    // Only the device's hash is stored, never the token.
+    expect(JSON.stringify(fake.db.tables.player_claims)).not.toContain(phoneA);
+  });
+
+  it("refuses a character already taken by another device", async () => {
+    await claim(PLAYER, phoneA);
+    const res = await claim(PLAYER, phoneB);
+    expect(res.status).toBe(409);
+    expect(fake.db.tables.player_claims).toHaveLength(1);
+  });
+
+  it("allows only one character per device and reports the existing pick", async () => {
+    await claim(PLAYER, phoneA);
+    const res = await claim(P2, phoneA);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ playerId: PLAYER });
+  });
+
+  it("ignores smuggled fields and writes nothing but the claim", async () => {
+    fake.db.writes = [];
+    await claim(PLAYER, phoneA, EVENT_A, { action: "setScore", strokes: 1, team_id: "x", name: "Hacked" });
+    expect(fake.db.writes.map((w) => w.table).sort()).toEqual(["audit_log", "player_claims", "players"]);
+    expect(fake.db.writes.find((w) => w.table === "players")?.payload).toEqual({ claimed_at: expect.any(String) });
+    expect(fake.db.tables.scores).toEqual([]);
+  });
+
+  it("rejects players of another event", async () => {
+    expect((await claim(PLAYER, phoneA, EVENT_B)).status).toBe(404);
+  });
+
+  it("admin can reset a claim so another device can pick it", async () => {
+    await claim(PLAYER, phoneA);
+    expect((await call(EVENT_A, { action: "releaseClaim", playerId: PLAYER })).status).toBe(401);
+    const res = await call(EVENT_A, { action: "releaseClaim", playerId: PLAYER }, { authorization: `Bearer ${tokenA}` });
+    expect(res.status).toBe(200);
+    expect(fake.db.tables.players[0].claimed_at).toBeNull();
+    expect((await claim(PLAYER, phoneB)).status).toBe(200);
   });
 });
 

@@ -42,6 +42,24 @@ export function createEvent(input: { name: string; event_date: string; creationC
   return postJson<{ eventId: string; joinCode: string; token: string }>("/api/events", input);
 }
 
+/** Claims a character for this device. 409 → taken (data.playerId = this device's existing pick, if any). */
+export async function claimPlayer(eventId: string, playerId: string, deviceToken: string): Promise<{ ok: true } | { ok: false; status: number; error: string; playerId?: string }> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/events/${eventId}/claim`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ playerId, deviceToken }),
+      cache: "no-store",
+    });
+  } catch {
+    return { ok: false, status: 0, error: "No connection" };
+  }
+  if (res.ok) return { ok: true };
+  const json = (await res.json().catch(() => ({}))) as { error?: string; playerId?: string };
+  return { ok: false, status: res.status, error: json.error ?? `Error ${res.status}`, playerId: json.playerId };
+}
+
 export function resolveAdminToken(token: string) {
   return postJson<{ eventId: string; joinCode: string; name: string }>("/api/admin/session", { token });
 }

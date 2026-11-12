@@ -33,6 +33,7 @@ Anforderungen, Annahmen und Scoring-Regeln: [SPEC.md](SPEC.md).
 
 - Der Browser bekommt nur den **Anon-Key**. Die Datenbank erlaubt diesem Client per Row Level Security ausschließlich `SELECT`; `INSERT/UPDATE/DELETE` sind zusätzlich per `REVOKE` entzogen.
 - Admin-Token-Hashes liegen in `event_secrets` – einer Tabelle ohne jede Policy, für Clients unsichtbar.
+- Einzige Teilnehmer-Aktion: `POST /api/events/:id/claim` beansprucht einmalig einen freien Charakter für das Gerät (nur ein Hash des Geräte-Geheimnisses wird gespeichert). Sonst nichts; zurücksetzen kann nur der Admin.
 - Alle Schreibzugriffe laufen über `POST /api/events/:id/admin`. Der Handler prüft den Token (SHA-256, `timingSafeEqual`) **bevor** er die Eingabe liest, und schreibt dann mit dem Service-Role-Key, der nur auf dem Server existiert.
 - Der Admin-Link wird nach dem Öffnen sofort aus der Adresszeile entfernt, nie vom Service Worker gecacht und mit `Referrer-Policy: no-referrer` ausgeliefert.
 

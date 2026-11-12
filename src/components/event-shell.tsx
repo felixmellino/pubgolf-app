@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { CharacterPicker } from "./character-picker";
 import { useEvent } from "./event-provider";
 import { CloudOffIcon, FlagIcon, GridIcon, PlusIcon, RouteIcon, ShieldIcon, TrophyIcon, WarningIcon } from "./icons";
-import { Avatar, Button, Sheet, cx } from "./ui";
+import { Avatar, Button, cx } from "./ui";
 
 const STATUS_LABEL = { setup: "Getting ready", live: "Live", finished: "Finished" } as const;
 
@@ -44,24 +44,16 @@ function ConnectionBadge() {
   );
 }
 
-function MeButton() {
+function MeBadge() {
   const { snapshot, meId } = useEvent();
-  const [open, setOpen] = useState(false);
   if (!snapshot) return null;
   const me = snapshot.players.find((p) => p.id === meId);
   if (!me) return null;
   const team = snapshot.teams.find((t) => t.id === me.team_id);
   return (
-    <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={`You are ${me.name}. Switch character`} className="rounded-full">
-        <Avatar name={me.name} color={team?.color} size={34} />
-      </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="Switch character">
-        <div className="-mx-5 max-h-[70dvh] overflow-y-auto">
-          <CharacterPicker compact onDone={() => setOpen(false)} />
-        </div>
-      </Sheet>
-    </>
+    <span title={`You are ${me.name}`} aria-label={`You are ${me.name}`}>
+      <Avatar name={me.name} color={team?.color} size={34} />
+    </span>
   );
 }
 
@@ -91,7 +83,7 @@ function Header() {
           </p>
         </div>
         <ConnectionBadge />
-        <MeButton />
+        <MeBadge />
       </div>
     </header>
   );
@@ -169,7 +161,7 @@ function CenterMessage({ title, children }: { title: string; children?: ReactNod
 }
 
 export function EventShell({ children }: { children: ReactNode }) {
-  const { state, error, code, refresh, snapshot, meId } = useEvent();
+  const { state, error, code, refresh, snapshot, meId, claimChecking } = useEvent();
 
   if (state === "loading") {
     return (
@@ -203,7 +195,16 @@ export function EventShell({ children }: { children: ReactNode }) {
   }
 
   // Everyone picks their character once per device before entering.
-  if (!meId && snapshot.players.length > 0) return <CharacterPicker />;
+  if (!meId && snapshot.players.length > 0) {
+    if (claimChecking) {
+      return (
+        <main className="flex min-h-dvh items-center justify-center" aria-busy="true">
+          <span className="size-3 animate-ping rounded-full bg-accent" />
+        </main>
+      );
+    }
+    return <CharacterPicker />;
+  }
 
   return (
     <>

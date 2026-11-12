@@ -4,7 +4,9 @@
 import type { EventSnapshot } from "./types";
 
 const ADMIN_KEY = "pubgolf.admin.v1"; // { [eventId]: AdminSession }
-const CHARACTER_KEY = "pubgolf.character.v1"; // chosen character name, per device
+const CHARACTER_KEY = "pubgolf.character.v1"; // chosen character name, per device (auto-pick in later events)
+const DEVICE_KEY = "pubgolf.device.v1"; // random device secret; the server only stores its hash
+const CLAIMS_KEY = "pubgolf.claims.v1"; // { [eventId]: playerId } characters this device has claimed
 const LAST_EVENT_KEY = "pubgolf.lastEvent.v1"; // join code
 const SNAPSHOT_PREFIX = "pubgolf.snapshot.v1."; // + join code
 
@@ -49,6 +51,28 @@ export function removeAdminSession(eventId: string): void {
   const all = getAdminSessions();
   delete all[eventId];
   write(ADMIN_KEY, all);
+}
+
+/** Random secret identifying this device for character claims. Created on first use. */
+export function getDeviceToken(): string {
+  let token = read<string | null>(DEVICE_KEY, null);
+  if (!token) {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    token = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    write(DEVICE_KEY, token);
+  }
+  return token;
+}
+
+export function getClaim(eventId: string): string | null {
+  return read<Record<string, string>>(CLAIMS_KEY, {})[eventId] ?? null;
+}
+
+export function setClaim(eventId: string, playerId: string | null): void {
+  const all = read<Record<string, string>>(CLAIMS_KEY, {});
+  if (playerId) all[eventId] = playerId;
+  else delete all[eventId];
+  write(CLAIMS_KEY, all);
 }
 
 /** The character (player name) chosen on this device. Kept across events. */

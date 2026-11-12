@@ -11,7 +11,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { ApiError, adminRequest } from "@/lib/admin-api";
+import { ApiError, adminRequest, claimPlayer } from "@/lib/admin-api";
 import type { AdminActionInput } from "@/lib/server/admin-actions";
 import {
   AdminQueue,
@@ -28,7 +28,10 @@ import {
   getAdminSessionByCode,
   getCachedSnapshot,
   getCharacter,
+  getClaim,
+  getDeviceToken,
   setCharacter,
+  setClaim,
   setLastEvent,
   type AdminSession,
 } from "@/lib/storage";
@@ -63,7 +66,10 @@ interface EventContextValue {
   submit: (action: QueueableAction) => void;
   queue: QueueState;
   meId: string | null;
-  setMe: (playerId: string | null) => void;
+  /** True while this device's stored pick is being checked with the server. */
+  claimChecking: boolean;
+  /** Claims a character for this device (once). Returns an error message on failure. */
+  claim: (playerId: string) => Promise<string | null>;
 }
 
 const EventContext = createContext<EventContextValue | null>(null);
@@ -158,18 +164,41 @@ export function EventProvider({ code, children }: { code: string; children: Reac
   }, [code, load]);
 
   const eventId = baseSnapshot?.event.id ?? null;
-  // "Me" = the player whose name matches the character chosen on this device.
-  const character = useMemo(
-    () => (isClient ? getCharacter() : null),
-    // meVersion re-reads storage after setMe().
+  // "Me" = the character this device has claimed for this event (one device per character).
+  const storedClaim = useMemo(
+    () => (isClient && eventId ? getClaim(eventId) : null),
+    // meVersion re-reads storage after a claim changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isClient, meVersion],
+    [isClient, eventId, meVersion],
   );
-  const meId = useMemo(() => {
-    if (!character || !baseSnapshot) return null;
-    const key = character.trim().toLowerCase();
-    return baseSnapshot.players.find((p) => p.name.trim().toLowerCase() === key)?.id ?? null;
-  }, [character, baseSnapshot]);
+  const meId = storedClaim && baseSnapshot?.players.some((p) => p.id === storedClaim) ? storedClaim : null;
+  // Event id whose stored pick has been checked with the server (state, so the gate re-renders).
+  const [checkedEvent, setCheckedEvent] = useState<string | null>(null);
+  const verified = useRef<string | null>(null);
+
+  // Once per event: re-verify the stored pick with the server, or auto-pick the
+  // character this device used in earlier events if it is still free.
+  const players = baseSnapshot?.players;
+  useEffect(() => {
+    if (!isClient || !eventId || !players || verified.current === eventId) return;
+    verified.current = eventId;
+    const device = getDeviceToken();
+    const stored = getClaim(eventId);
+    const remembered = getCharacter()?.trim().toLowerCase();
+    const candidate = stored ?? players.find((p) => !p.claimed_at && p.name.trim().toLowerCase() === remembered)?.id ?? null;
+    const check = candidate
+      ? claimPlayer(eventId, candidate, device).then((res) => {
+          if (res.ok) setClaim(eventId, candidate);
+          else if (res.status === 409) setClaim(eventId, res.playerId ?? null);
+          // Offline (status 0): keep trusting the stored pick until we can check.
+        })
+      : Promise.resolve();
+    void check.then(() => {
+      setMeVersion((v) => v + 1);
+      setCheckedEvent(eventId);
+    });
+  }, [isClient, eventId, players]);
+  const claimChecking = !!eventId && checkedEvent !== eventId;
   // Only trust a stored admin session if it belongs to the event actually loaded.
   const admin = storedAdmin && (!baseSnapshot || storedAdmin.eventId === baseSnapshot.event.id) ? storedAdmin : null;
   const adminEventId = admin?.eventId ?? null;
@@ -302,13 +331,23 @@ export function EventProvider({ code, children }: { code: string; children: Reac
     [admin, refresh, toast],
   );
 
-  const setMe = useCallback(
-    (playerId: string | null) => {
-      const name = playerId ? baseSnapshot?.players.find((p) => p.id === playerId)?.name ?? null : null;
-      setCharacter(name);
+  const claim = useCallback(
+    async (playerId: string): Promise<string | null> => {
+      if (!eventId) return "Event not loaded";
+      const res = await claimPlayer(eventId, playerId, getDeviceToken());
+      if (!res.ok) {
+        if (res.status === 409 && res.playerId) setClaim(eventId, res.playerId);
+        setMeVersion((v) => v + 1);
+        refresh();
+        return res.error;
+      }
+      setClaim(eventId, playerId);
+      setCharacter(baseSnapshot?.players.find((p) => p.id === playerId)?.name ?? null);
       setMeVersion((v) => v + 1);
+      refresh();
+      return null;
     },
-    [baseSnapshot],
+    [eventId, baseSnapshot, refresh],
   );
 
   const standings = useMemo(() => (snapshot ? computeStandings(snapshot) : EMPTY_STANDINGS), [snapshot]);
@@ -327,7 +366,8 @@ export function EventProvider({ code, children }: { code: string; children: Reac
     submit,
     queue,
     meId,
-    setMe,
+    claimChecking,
+    claim,
   };
 
   return <EventContext.Provider value={value}>{children}</EventContext.Provider>;

@@ -7,7 +7,7 @@ const bar = (id: string, par: number, position: number): BarRow =>
   ({ id, event_id: E, par, position, name: id, address: "", maps_url: "", drink: "", note: "", created_at: "" });
 const team = (id: string): TeamRow => ({ id, event_id: E, name: id, color: "blue", sort_order: 0, created_at: "" });
 const player = (id: string, team_id: string | null = null): PlayerRow =>
-  ({ id, event_id: E, team_id, name: id, emoji: "", created_at: "" });
+  ({ id, event_id: E, team_id, name: id, emoji: "", claimed_at: null, created_at: "" });
 const score = (player_id: string, bar_id: string, strokes: number): ScoreRow =>
   ({ id: `${player_id}-${bar_id}`, event_id: E, player_id, bar_id, strokes, updated_at: "" });
 const pen = (strokes: number, target: { player_id?: string; team_id?: string }): PenaltyLogRow => ({
