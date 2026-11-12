@@ -27,16 +27,15 @@ Mobile-first PWA für einen Pubgolf-Abend. Genau ein Admin pro Event verwaltet a
 
 - Pro Bar und Spieler: Schläge (Schlucke), 1–20.
 - Strafen/Boni: Einträge in `penalty_log` mit `strokes` (positiv = Strafe, negativ = Bonus), Ziel ist genau ein Spieler **oder** ein Team, mit Notiz und Zeitstempel. Der Wert wird beim Vergeben kopiert, damit spätere Katalogänderungen alte Einträge nicht verändern.
-- Spieler-Gesamt = Σ Schläge + Σ Strafen − Σ Boni.
-- Spieler „zum Par“ = Gesamt − Σ Par der Bars, für die der Spieler einen Score hat.
-- Rangfolge nach „zum Par“, dann Gesamt, dann Name. Niedrig gewinnt.
+- Spieler-Gesamt = Σ Schlucke + Σ Strafen − Σ Boni.
+- Kein Par mehr (A20): Rangfolge nur nach Gesamt-Schlucken, dann Name. Wenigste Schlucke gewinnen.
 
 ## Annahmen (A)
 
 - **A1 Push & Branches:** GitHub CLI ist nicht installiert; der Nutzer pusht selbst (GitHub Desktop). Claude committet nach jeder Phase direkt auf `main`, Feature-Branches/PRs entfallen.
 - **A2 Event-Erstellung:** Jeder mit der URL kann ein Event anlegen (betrifft nur das neue Event). Optional schränkt `EVENT_CREATION_CODE` das ein.
 - **A3 Beitritt (alt, ersetzt durch A15):** „Teilnehmer geben Namen ein“ widerspricht formal „können keinerlei Daten ändern“. Lösung: Ein eng begrenzter Endpunkt `POST /api/events/:id/join` darf ausschließlich einen neuen Spieler (Name + Emoji) anlegen – nur solange das Event nicht beendet ist und der Admin Self-Join erlaubt (Standard: an). Gibt es den Namen schon, wird kein Datensatz geschrieben, sondern dieser Spieler lokal als „Ich“ gemerkt. Scores, Teams, Strafen usw. bleiben ausschließlich Admin-Sache. Der Admin kann Spieler umbenennen/löschen und Self-Join abschalten.
-- **A4 Teams:** Team-Score = Summe aller Schlucke der Mitglieder + Strafen. Rangfolge nach Schlucken zum Par (Summe), damit Zwischenstände fair bleiben, auch wenn ein Team an der aktuellen Bar schon eingetragen ist und ein anderes noch nicht. Am Ende entspricht das der Rangfolge nach Schlucken, sofern die Teams gleich groß sind. Bei ungleicher Größe warnt der Admin-Bereich.
+- **A4 Teams:** Team-Score = Summe aller Schlucke der Mitglieder + Strafen; Rangfolge nach dieser Summe. Während der Admin eine Bar einträgt, kann ein Team kurz „vorne“ liegen, weil seine Einträge noch fehlen. Bei ungleicher Teamgröße warnt der Admin-Bereich.
 - **A5 Modus:** Es wird ausschließlich im Team-Modus gespielt. Die Spalte `events.mode` bleibt aus Kompatibilität bestehen und ist immer `teams`.
 - **A6 Abschluss:** Ein beendetes Event ist schreibgeschützt (Archiv). Einzige erlaubte Admin-Aktion ist „Event wieder öffnen“, um Fehler zu korrigieren.
 - **A7 Offline-Queue:** Gepuffert werden die Feld-Aktionen des Admins (Score setzen, Strafe/Bonus vergeben/löschen, aktuelle Bar setzen). Score-Setzen ist idempotent, Strafen bekommen eine client-seitige UUID (Insert ist idempotent). Verwaltungsaktionen (Bars anlegen etc.) brauchen Verbindung.
@@ -50,6 +49,8 @@ Mobile-first PWA für einen Pubgolf-Abend. Genau ein Admin pro Event verwaltet a
 - **A16 Teams anlegen:** Beim Anlegen/Bearbeiten eines Teams wählt der Admin Farbe und Spieler direkt aus. Ein Spieler kann nur in einem Team sein; wird er gewählt, wechselt er aus seinem alten Team.
 - **A17 Strafen:** Standardkatalog: Spilled drink +1, Fell over +2, Threw up +5. Weitere legt der Admin jederzeit an. Der Info-Tab (Regeln, Hinweise, Notfallnummer) ist entfallen und durch den Strafen-Tab ersetzt (Katalog, Strafenkönig, Ticker). Die alten Spalten bleiben ungenutzt in der Datenbank.
 - **A19 Sprache & Tabs:** Die App-Oberfläche ist komplett auf Englisch. Score-Eingabe ist ein eigener Admin-Tab („Enter“, mittig in der Navigation); der Scorecard-Tab zeigt nur noch die Karte. Strafen-Tab heißt „Penalties“ (URL `/penalties`).
+- **A20 Kein Par:** Par wurde komplett aus Oberfläche und Wertung entfernt (die DB-Spalte `bars.par` bleibt ungenutzt mit Standardwert). Statistiken: schnellstes Loch, meiste Strafen/Boni, härteste Bar (Ø Schlucke), Schlucke gesamt.
+- **A21 Ruhigeres Layout:** Leaderboard = eine Rangliste (Team antippen zeigt Spieler) + kompakter Verlauf-Chart; kleinere, leichtere Schrift app-weit.
 - **A18 Design:** Hell (weiß/hellgrau), Ink-Typografie, eine Signaturfarbe (Lime) für Aktionen, sechs Teamfarben in fester Reihenfolge (mit dem Dataviz-Validator auf Farbfehlsichtigkeit geprüft). Farbe steht nie allein: Teamnamen bzw. Initialen sind immer sichtbar.
 - **A11 Rate-Limiting:** Keins. Admin-Tokens haben 256 Bit Entropie, Brute-Force ist ausgeschlossen. Self-Join ist begrenzt (Namenslänge, max. 100 Spieler pro Event).
 

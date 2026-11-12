@@ -33,8 +33,8 @@ export function CharacterPicker({ onDone, compact }: { onDone?: () => void; comp
                 aria-pressed={selected}
                 className="flex w-full flex-col items-center gap-2 rounded-[var(--radius-card)] bg-surface px-2 pb-3 pt-4 shadow-[var(--shadow-card)] transition-transform active:scale-[0.97]"
               >
-                <Avatar name={p.name} color={team?.color} size={64} ring={selected} />
-                <span className="w-full truncate text-center font-display text-[15px] font-bold">{p.name}</span>
+                <Avatar name={p.name} color={team?.color} size={52} ring={selected} />
+                <span className="w-full truncate text-center text-[14px] font-medium">{p.name}</span>
                 <span className="w-full truncate text-center text-[11px] font-medium text-muted">{team?.name ?? "\u00a0"}</span>
               </button>
             </motion.li>
@@ -52,7 +52,7 @@ export function CharacterPicker({ onDone, compact }: { onDone?: () => void; comp
           <FlagIcon size={24} />
         </span>
         <p className="text-[13px] font-medium text-muted">{event.name}</p>
-        <h1 className="font-display text-[36px] font-extrabold leading-none tracking-tight">Who are you?</h1>
+        <h1 className="font-display text-[28px] font-semibold leading-tight tracking-tight">Who are you?</h1>
         <p className="mt-3 text-[15px] text-muted">Pick once – your phone remembers it.</p>
       </div>
 

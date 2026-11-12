@@ -97,7 +97,7 @@ function ShareCard() {
     <Card className="p-5">
       <div className="mb-5 text-center">
         <p className="text-[13px] text-muted">Join code</p>
-        <p className="tabular mt-1 text-[40px] font-black tracking-[0.2em]">{event.join_code}</p>
+        <p className="tabular mt-1 text-[30px] font-semibold tracking-[0.2em]">{event.join_code}</p>
       </div>
       {origin && <JoinQr url={joinUrl} />}
       <div className="mt-5 grid grid-cols-2 gap-2">

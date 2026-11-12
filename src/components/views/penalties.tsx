@@ -10,9 +10,9 @@ function ValueBadge({ strokes, size = "md" }: { strokes: number; size?: "md" | "
   return (
     <span
       className={cx(
-        "tabular inline-flex shrink-0 items-center justify-center rounded-2xl font-black",
-        size === "lg" ? "h-14 min-w-14 px-3 text-[26px]" : "h-8 min-w-11 px-2 text-[15px]",
-        bonus ? "bg-accent text-accent-ink" : "bg-hot text-white",
+        "tabular inline-flex shrink-0 items-center justify-center rounded-2xl font-bold",
+        size === "lg" ? "h-10 min-w-12 px-2.5 text-lg" : "h-7 min-w-10 px-2 text-sm",
+        bonus ? "bg-accent-soft text-brand" : "bg-hot-soft text-danger",
       )}
     >
       {formatStrokesDelta(strokes)}
@@ -52,7 +52,7 @@ export function PenaltiesView() {
             <Card key={p.id} className="flex items-center gap-4 p-4">
               <ValueBadge strokes={p.strokes} size="lg" />
               <div className="min-w-0">
-                <p className="font-display text-[18px] font-extrabold tracking-tight">{p.name}</p>
+                <p className="text-[15px] font-semibold">{p.name}</p>
                 {p.description && <p className="text-sm text-muted">{p.description}</p>}
               </div>
             </Card>
@@ -68,8 +68,8 @@ export function PenaltiesView() {
               const team = k.player!.team_id ? teamsById.get(k.player!.team_id) : null;
               return (
                 <div key={k.player!.id} className="flex items-center gap-3 px-4 py-3">
-                  <span className="tabular w-5 text-lg font-black text-muted">{i + 1}</span>
-                  <Avatar name={k.player!.name} color={team?.color} size={36} ring={k.player!.id === meId} />
+                  <span className="tabular w-4 text-sm text-faint">{i + 1}</span>
+                  <Avatar name={k.player!.name} color={team?.color} size={30} ring={k.player!.id === meId} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{k.player!.name}</p>
                     <p className="text-xs text-muted">{k.count}× penalized</p>
@@ -103,7 +103,7 @@ export function PenaltiesView() {
                     exit={{ opacity: 0, height: 0 }}
                     className="flex items-center gap-3 px-4 py-3"
                   >
-                    <Avatar name={player?.name ?? team?.name ?? "?"} color={team?.color} size={36} ring={!!player && player.id === meId} />
+                    <Avatar name={player?.name ?? team?.name ?? "?"} color={team?.color} size={30} ring={!!player && player.id === meId} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[15px]">
                         <span className="font-bold">{who}</span> · {p.label}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeStandings, formatToPar, holeLabel } from "@/lib/standings";
+import { computeStandings } from "@/lib/standings";
 import type { BarRow, PenaltyLogRow, PlayerRow, ScoreRow, TeamRow } from "@/lib/types";
 
 const E = "e";
@@ -26,7 +26,7 @@ const pen = (strokes: number, target: { player_id?: string; team_id?: string }):
 const bars = [bar("b1", 3, 1), bar("b2", 2, 2)];
 
 describe("computeStandings", () => {
-  it("sums strokes + penalties − bonuses and compares to par of played bars", () => {
+  it("sums sips + penalties − bonuses; fewest sips ranks first", () => {
     const { players } = computeStandings({
       bars,
       teams: [],
@@ -35,10 +35,9 @@ describe("computeStandings", () => {
       penaltyLog: [pen(1, { player_id: "anna" }), pen(-1, { player_id: "anna" }), pen(2, { player_id: "ben" })],
     });
     const anna = players.find((p) => p.player.id === "anna")!;
-    expect(anna).toMatchObject({ strokes: 4, penalties: 1, bonuses: 1, total: 4, parPlayed: 5, toPar: -1, holesPlayed: 2 });
+    expect(anna).toMatchObject({ strokes: 4, penalties: 1, bonuses: 1, total: 4, holesPlayed: 2 });
     const ben = players.find((p) => p.player.id === "ben")!;
-    // Ben played only bar 1 (par 3): 4 + 2 = 6 → +3
-    expect(ben).toMatchObject({ total: 6, parPlayed: 3, toPar: 3 });
+    expect(ben).toMatchObject({ total: 6, holesPlayed: 1 });
     expect(players.map((p) => [p.player.id, p.rank])).toEqual([["anna", 1], ["ben", 2]]);
   });
 
@@ -63,8 +62,8 @@ describe("computeStandings", () => {
     });
     const t1 = teams.find((t) => t.team.id === "t1")!;
     const t2 = teams.find((t) => t.team.id === "t2")!;
-    expect(t1).toMatchObject({ total: 5, toPar: -1, rank: 1 });
-    expect(t2).toMatchObject({ total: 4, toPar: 1, teamAdjustment: 1, rank: 2 });
+    expect(t2).toMatchObject({ total: 4, teamAdjustment: 1, rank: 1 });
+    expect(t1).toMatchObject({ total: 5, rank: 2 });
   });
 
   it("ignores scores of deleted bars", () => {
@@ -76,21 +75,5 @@ describe("computeStandings", () => {
       penaltyLog: [],
     });
     expect(players[0]).toMatchObject({ total: 3, holesPlayed: 1 });
-  });
-});
-
-describe("formatting", () => {
-  it("formats to-par like a golf scoreboard", () => {
-    expect(formatToPar(3)).toBe("+3");
-    expect(formatToPar(-1)).toBe("−1");
-    expect(formatToPar(0)).toBe("±0");
-    expect(formatToPar(1.5)).toBe("+1.5");
-  });
-
-  it("names hole results", () => {
-    expect(holeLabel(1, 3)).toBe("Hole-in-One");
-    expect(holeLabel(2, 3)).toBe("Birdie");
-    expect(holeLabel(3, 3)).toBe("Par");
-    expect(holeLabel(5, 3)).toBe("Double Bogey");
   });
 });

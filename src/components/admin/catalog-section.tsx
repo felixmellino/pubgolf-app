@@ -93,7 +93,7 @@ export function CatalogSection() {
         <Card className="divide-y divide-line">
           {penaltyTypes.map((p) => (
             <button key={p.id} type="button" onClick={() => setEdit(p)} className="flex min-h-14 w-full items-center gap-4 px-4 py-2 text-left active:bg-surface-2">
-              <span className={cx("tabular inline-flex h-8 min-w-11 items-center justify-center rounded-xl text-[15px] font-black", p.strokes < 0 ? "bg-accent text-accent-ink" : "bg-hot text-white")}>{formatStrokesDelta(p.strokes)}</span>
+              <span className={cx("tabular inline-flex h-8 min-w-11 items-center justify-center rounded-xl text-[15px] font-bold", p.strokes < 0 ? "bg-accent text-accent-ink" : "bg-hot text-white")}>{formatStrokesDelta(p.strokes)}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{p.name}</span>
                 {p.description && <span className="block truncate text-xs text-muted">{p.description}</span>}

@@ -262,7 +262,7 @@ export function PlayersSection() {
                 <Card className="flex items-center gap-3 overflow-hidden p-4 active:bg-surface-2">
                   <span className="h-10 w-1.5 shrink-0 rounded-full" style={{ background: teamHex(t.color) }} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-[16px] font-extrabold tracking-tight">{t.name}</p>
+                    <p className="truncate font-display text-[16px] font-semibold tracking-tight">{t.name}</p>
                     <div className="mt-1.5 flex -space-x-2">
                       {members.length === 0 ? (
                         <span className="text-xs text-muted">No players yet</span>

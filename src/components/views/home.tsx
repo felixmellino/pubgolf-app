@@ -32,7 +32,7 @@ export function HomeView() {
         <div className="mb-6 inline-flex size-14 items-center justify-center rounded-full bg-accent text-accent-ink">
           <FlagIcon size={28} />
         </div>
-        <h1 className="font-display text-[52px] font-black leading-[0.9] tracking-tight">Pubgolf</h1>
+        <h1 className="font-display text-[40px] font-bold leading-none tracking-tight">Pubgolf</h1>
         <p className="mt-4 text-[16px] leading-relaxed text-muted">Fewer sips, better score. The live leaderboard for our night out.</p>
       </div>
 
@@ -55,7 +55,7 @@ export function HomeView() {
           placeholder="ABC234"
           value={cleaned}
           onChange={(e) => setCode(e.target.value)}
-          className="tabular min-h-16 w-full rounded-2xl bg-surface px-5 text-center text-[30px] font-black tracking-[0.25em] text-text shadow-[var(--shadow-card)] outline-none placeholder:text-line-strong focus:ring-2 focus:ring-text"
+          className="tabular min-h-16 w-full rounded-2xl bg-surface px-5 text-center text-[26px] font-semibold tracking-[0.25em] text-text shadow-[var(--shadow-card)] outline-none placeholder:text-line-strong focus:ring-2 focus:ring-text"
         />
         <Button type="submit" variant="primary" block disabled={cleaned.length !== 6}>
           Let’s go

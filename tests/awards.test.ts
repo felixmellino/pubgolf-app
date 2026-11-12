@@ -29,8 +29,8 @@ describe("computeAwards", () => {
   };
   const awards = Object.fromEntries(computeAwards(snap).map((a) => [a.key, a]));
 
-  it("finds the best single hole", () => {
-    expect(awards["best-hole"]).toMatchObject({ names: ["anna"], value: "Hole-in-One" });
+  it("finds the fastest single hole", () => {
+    expect(awards["best-hole"]).toMatchObject({ names: ["anna"], value: "1 sip" });
     expect(awards["best-hole"].detail).toContain("B1");
   });
 
@@ -40,8 +40,8 @@ describe("computeAwards", () => {
   });
 
   it("shares awards on ties and finds the toughest bar", () => {
-    expect(awards.steadiest).toMatchObject({ names: ["ben"], value: "2×", detail: "par or better" });
-    expect(awards["toughest-bar"]).toMatchObject({ names: ["B2"] });
+    expect(awards.steadiest).toBeUndefined();
+    expect(awards["toughest-bar"]).toMatchObject({ names: ["B2"], value: "Ø 3" });
     expect(awards.total).toMatchObject({ value: "17" });
   });
 

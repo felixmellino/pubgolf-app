@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { formatStrokesDelta, newId, timeOf } from "@/lib/format";
-import { holeLabel } from "@/lib/standings";
 import { teamHex } from "@/lib/teams";
 import type { BarRow, PlayerRow, TeamRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
@@ -48,7 +47,7 @@ function PenaltySheet({ target, bar, onClose }: { target: Target; bar: BarRow | 
               <span className="line-clamp-2">{t.name}</span>
               <span
                 className={cx(
-                  "tabular inline-flex h-8 min-w-11 items-center justify-center rounded-xl text-[15px] font-black",
+                  "tabular inline-flex h-8 min-w-11 items-center justify-center rounded-xl text-[15px] font-bold",
                   t.strokes < 0 ? "bg-accent text-accent-ink" : "bg-hot text-white",
                 )}
               >
@@ -70,7 +69,7 @@ function PenaltySheet({ target, bar, onClose }: { target: Target; bar: BarRow | 
               <IconButton label="Less" onClick={() => setValue((v) => (v - 1 === 0 ? -1 : Math.max(-10, v - 1)))} className="bg-surface">
                 −
               </IconButton>
-              <span className="tabular w-10 text-center text-xl font-black">{formatStrokesDelta(value)}</span>
+              <span className="tabular w-10 text-center text-xl font-bold">{formatStrokesDelta(value)}</span>
               <IconButton label="More" onClick={() => setValue((v) => (v + 1 === 0 ? 1 : Math.min(10, v + 1)))} className="bg-surface">
                 +
               </IconButton>
@@ -96,7 +95,7 @@ function PenaltySheet({ target, bar, onClose }: { target: Target; bar: BarRow | 
         <ul className="divide-y divide-line rounded-2xl bg-surface-2">
           {entries.map((p) => (
             <li key={p.id} className="flex items-center gap-3 pl-4">
-              <span className={cx("tabular w-8 font-black", p.strokes < 0 ? "text-brand" : "text-danger")}>{formatStrokesDelta(p.strokes)}</span>
+              <span className={cx("tabular w-8 font-bold", p.strokes < 0 ? "text-brand" : "text-danger")}>{formatStrokesDelta(p.strokes)}</span>
               <span className="min-w-0 flex-1 py-2.5">
                 <span className="block truncate text-sm font-semibold">{p.label}</span>
                 <span className="block truncate text-xs text-muted">
@@ -184,7 +183,7 @@ function ScoreInput() {
               b.id === bar.id ? "bg-text text-white [&>span:first-child]:text-accent" : "bg-surface text-muted shadow-[var(--shadow-card)]",
             )}
           >
-            <span className={cx("tabular font-black", b.id === event.current_bar_id ? "text-text" : "text-faint")}>{i + 1}</span>
+            <span className={cx("tabular font-bold", b.id === event.current_bar_id ? "text-text" : "text-faint")}>{i + 1}</span>
             <span className="max-w-28 truncate">{b.name}</span>
           </button>
         ))}
@@ -197,12 +196,8 @@ function ScoreInput() {
               Hole {idx + 1} of {bars.length}
               {bar.id === event.current_bar_id && <span className="font-semibold text-brand"> · current</span>}
             </p>
-            <p className="truncate font-display text-[22px] font-extrabold tracking-tight">{bar.name}</p>
+            <p className="truncate font-display text-lg font-semibold tracking-tight">{bar.name}</p>
             {bar.drink && <p className="text-sm text-muted">{bar.drink}</p>}
-          </div>
-          <div className="text-right">
-            <p className="text-xs text-muted">Par</p>
-            <p className="tabular text-[34px] font-black leading-none">{bar.par}</p>
           </div>
         </div>
       </Card>
@@ -217,7 +212,7 @@ function ScoreInput() {
                 className="mr-2 inline-block size-2.5 rounded-full align-middle"
                 style={{ background: team ? teamHex(team.color) : "var(--color-faint)" }}
               />
-              <span className="font-display text-[15px] font-extrabold">{team?.name ?? "No team"}</span>
+              <span className="text-sm font-semibold">{team?.name ?? "No team"}</span>
             </p>
             {team && (
               <button
@@ -244,9 +239,9 @@ function ScoreInput() {
                   >
                     <Avatar name={p.name} color={team?.color} size={36} />
                     <span className="min-w-0">
-                      <span className="block truncate text-[15px] font-semibold">{p.name}</span>
+                      <span className="block truncate text-[15px] font-medium">{p.name}</span>
                       <span className="block truncate text-xs text-muted">
-                        {value !== null ? holeLabel(value, bar.par) : "No score yet"}
+                        {value !== null ? `${value} sip${value === 1 ? "" : "s"}` : "No score yet"}
                         {net !== 0 && <span className={cx("font-bold", net < 0 ? "text-brand" : "text-danger")}> · {formatStrokesDelta(net)}</span>}
                       </span>
                     </span>
@@ -291,7 +286,7 @@ export function EnterView() {
   if (!admin) {
     return (
       <div className="pt-10 text-center">
-        <h1 className="font-display text-2xl font-extrabold">Admin only</h1>
+        <h1 className="font-display text-2xl font-semibold">Admin only</h1>
         <p className="mt-2 text-muted">Only the admin enters scores.</p>
         <Link href={`/e/${code}`} className="mt-6 inline-block font-semibold text-brand">
           Go to leaderboard

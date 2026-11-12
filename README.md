@@ -23,7 +23,7 @@ Anforderungen, Annahmen und Scoring-Regeln: [SPEC.md](SPEC.md).
 | Route | Geordnete Bars mit Adresse/Maps-Link, Par, Drink-Vorgabe, Notiz. Admin setzt die aktuelle Bar – alle sehen live „Jetzt“ und „Als Nächstes“. |
 | Scorecard | Alle sehen die Scorekarte als Raster (Bars × Spieler). |
 | Enter (Admin) | Eigener Tab: Admin trägt pro Bar Schlucke mit großen +/−-Steppern ein und vergibt Strafen pro Spieler oder Team. |
-| Leaderboard | Führungs-Karte, Schlucke pro Team als Balken, Verlaufs-Chart pro Loch, Teamkarten mit den Schlucken jedes Spielers – live und animiert. |
+| Leaderboard | Rangliste nach Schlucken (wenigste gewinnen) mit Balken, Team antippen zeigt die Spieler; Verlaufs-Chart pro Bar – live und animiert. Kein Par. |
 | Strafen | Penalty catalog (default: spilled drink +1, fell over +2, threw up +5), penalty king, live ticker. |
 | Abschluss | Siegerehrung mit Podium, Konfetti und Statistik. Danach schreibgeschütztes Archiv (Admin kann wieder öffnen). |
 | Offline | Zuschauer sehen den letzten Stand weiter. Admin-Eingaben landen in einer lokalen Warteschlange und werden automatisch nachgesendet („ausstehend“ → „synchronisiert“). |

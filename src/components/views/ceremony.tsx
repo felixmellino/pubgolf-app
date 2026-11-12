@@ -5,7 +5,6 @@ import { motion } from "motion/react";
 import { useCallback, useEffect, useMemo } from "react";
 import { computeAwards } from "@/lib/awards";
 import { formatEventDate } from "@/lib/format";
-import { formatToPar } from "@/lib/standings";
 import { useEvent, useSnapshot } from "../event-provider";
 import { TrophyIcon } from "../icons";
 import { teamHex } from "@/lib/teams";
@@ -17,7 +16,6 @@ interface Entry {
   color: string;
   members: string[];
   rank: number | null;
-  toPar: number;
   total: number;
 }
 
@@ -61,8 +59,8 @@ function Podium({ entries }: { entries: Entry[] }) {
                     <Avatar key={m} name={m} color={e.color} size={first ? 40 : 30} />
                   ))}
                 </div>
-                <p className={cx("max-w-full truncate px-1 text-center font-display", first ? "text-lg font-black" : "text-sm font-bold")}>{e.name}</p>
-                <p className="tabular mb-2 text-lg font-black">{e.total} <span className="text-xs font-semibold text-muted">sips</span></p>
+                <p className={cx("max-w-full truncate px-1 text-center font-display", first ? "text-lg font-bold" : "text-sm font-bold")}>{e.name}</p>
+                <p className="tabular mb-2 text-lg font-bold">{e.total} <span className="text-xs font-semibold text-muted">sips</span></p>
               </>
             ) : (
               <p className="mb-2 text-sm text-faint">–</p>
@@ -71,7 +69,7 @@ function Podium({ entries }: { entries: Entry[] }) {
               className={cx("flex w-full items-start justify-center rounded-t-2xl pt-2", height)}
               style={{ background: e ? teamHex(e.color) : "var(--color-line)" }}
             >
-              <span className="tabular text-3xl font-black text-white">{place}</span>
+              <span className="tabular text-2xl font-semibold text-white">{place}</span>
             </div>
           </motion.div>
         );
@@ -92,7 +90,6 @@ export function Ceremony() {
         color: t.team.color,
         members: t.members.map((m) => m.player.name),
         rank: t.rank,
-        toPar: t.toPar,
         total: t.total,
       })),
     [standings],
@@ -113,7 +110,7 @@ export function Ceremony() {
       <header className="mb-8 text-center">
         <span className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-accent text-accent-ink"><TrophyIcon size={28} /></span>
         <p className="text-[13px] text-muted">{dateLabel}</p>
-        <h1 className="font-display text-[36px] font-black tracking-tight">Awards</h1>
+        <h1 className="font-display text-[28px] font-semibold tracking-tight">Awards</h1>
       </header>
 
       <Podium entries={entries} />
@@ -124,8 +121,7 @@ export function Ceremony() {
             <div key={e.id} className="flex min-h-12 items-center gap-3 px-4">
               <span className="tabular w-6 text-muted">{e.rank ?? "–"}</span>
               <span className="flex-1 truncate">{e.name}</span>
-              <span className="tabular text-xs text-muted">{formatToPar(e.toPar)} Par</span>
-              <span className="tabular w-12 text-right font-black">{e.total}</span>
+              <span className="tabular w-12 text-right font-bold">{e.total}</span>
             </div>
           ))}
         </Card>
@@ -138,7 +134,7 @@ export function Ceremony() {
             {awards.map((a) => (
               <Card key={a.key} className="p-4">
                 <p className="text-xs text-muted">{a.title}</p>
-                <p className="tabular mt-1 text-[22px] font-black">{a.value}</p>
+                <p className="tabular mt-1 text-lg font-semibold">{a.value}</p>
                 {a.names.length > 0 && <p className="mt-0.5 truncate text-sm">{a.names.join(", ")}</p>}
                 {a.detail && <p className="mt-0.5 text-xs text-faint">{a.detail}</p>}
               </Card>

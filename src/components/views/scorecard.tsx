@@ -1,7 +1,6 @@
 "use client";
 
 import { formatStrokesDelta } from "@/lib/format";
-import { formatToPar } from "@/lib/standings";
 import { useEvent, useSnapshot } from "../event-provider";
 import { Avatar, Empty, PageTitle, cx } from "../ui";
 
@@ -26,7 +25,7 @@ function ScoreGrid() {
       <table className="w-max min-w-full border-separate border-spacing-0 text-sm">
         <thead>
           <tr>
-            <th className="sticky left-0 z-10 bg-bg pb-3 pr-3 text-left align-bottom text-xs font-medium text-muted">Hole · Par</th>
+            <th className="sticky left-0 z-10 bg-bg pb-3 pr-3 text-left align-bottom text-xs font-medium text-muted">Bar</th>
             {columns.map((p) => (
               <th key={p.id} scope="col" className={cx("w-14 px-1 pb-3 align-bottom font-semibold", p.id === meId ? "text-text" : "text-muted")}>
                 <div className="flex flex-col items-center gap-1">
@@ -48,18 +47,16 @@ function ScoreGrid() {
                 >
                   <span className="tabular mr-2 text-faint">{i + 1}</span>
                   <span className="inline-block max-w-24 truncate align-bottom">{b.name}</span>
-                  <span className="tabular ml-2 text-xs text-muted">{b.par}</span>
                 </th>
                 {columns.map((p) => {
                   const v = cell(b.id, p.id);
-                  const d = v === undefined ? null : v - b.par;
                   return (
                     <td
                       key={p.id}
                       className={cx(
                         "tabular border-t border-line text-center text-base",
                         current && "bg-accent-soft",
-                        d === null ? "text-faint" : d < 0 ? "font-black text-brand" : d === 0 ? "font-semibold text-text" : "font-semibold text-danger",
+                        v === undefined ? "text-faint" : "font-medium text-text",
                       )}
                       aria-label={v === undefined ? "no score" : `${v} sips`}
                     >
@@ -82,7 +79,6 @@ function ScoreGrid() {
               },
             },
             { label: "Total", render: (id: string) => String(byPlayer.get(id)?.total ?? 0), strong: true },
-            { label: "± Par", render: (id: string) => formatToPar(byPlayer.get(id)?.toPar ?? 0), strong: true },
           ].map((row) => (
             <tr key={row.label}>
               <th scope="row" className="sticky left-0 z-10 border-t border-line-strong bg-bg py-2.5 pr-3 text-left text-xs font-medium text-muted">
@@ -106,7 +102,7 @@ export function ScorecardView() {
     <div>
       <PageTitle eyebrow="Every sip, every hole">Scorecard</PageTitle>
       <ScoreGrid />
-      <p className="mt-3 text-xs text-muted">Under par in green, over par in red. Scroll sideways for all players.</p>
+      <p className="mt-3 text-xs text-muted">Scroll sideways to see all players.</p>
     </div>
   );
 }

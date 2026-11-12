@@ -13,9 +13,6 @@ export interface PlayerStanding {
   /** Sum of bonus strokes as a positive number. */
   bonuses: number;
   total: number;
-  /** Par of the bars this player has a score for. */
-  parPlayed: number;
-  toPar: number;
   holesPlayed: number;
   /** Competition rank (1, 2, 2, 4); null until the player has any result. */
   rank: number | null;
@@ -27,7 +24,6 @@ export interface TeamStanding {
   members: PlayerStanding[];
   /** Total sips of all members plus team penalties/bonuses (SPEC A4). */
   total: number;
-  toPar: number;
   teamAdjustment: number;
   holesPlayed: number;
   rank: number | null;
@@ -38,22 +34,19 @@ export interface Standings {
   teams: TeamStanding[];
 }
 
-type Rankable = { toPar: number; total: number; rank: number | null };
+type Rankable = { total: number; rank: number | null };
 
 function hasResult(s: { holesPlayed: number; penalties?: number; bonuses?: number; teamAdjustment?: number }) {
   return s.holesPlayed > 0 || !!s.penalties || !!s.bonuses || !!s.teamAdjustment;
 }
 
-/** Sorts in place: ranked entries by toPar, total, then name; unranked last. Assigns competition ranks. */
+/** Sorts in place: ranked entries by total sips (fewest first), then name; unranked last. Assigns competition ranks. */
 function rank<T extends Rankable>(items: T[], name: (t: T) => string, ranked: (t: T) => boolean): T[] {
   items.sort((a, b) => {
     const ra = ranked(a);
     const rb = ranked(b);
     if (ra !== rb) return ra ? -1 : 1;
-    if (ra && rb) {
-      if (a.toPar !== b.toPar) return a.toPar - b.toPar;
-      if (a.total !== b.total) return a.total - b.total;
-    }
+    if (ra && rb && a.total !== b.total) return a.total - b.total;
     return name(a).localeCompare(name(b), "en");
   });
   let prev: T | null = null;
@@ -62,7 +55,7 @@ function rank<T extends Rankable>(items: T[], name: (t: T) => string, ranked: (t
       item.rank = null;
       return;
     }
-    item.rank = prev && prev.toPar === item.toPar && prev.total === item.total ? prev.rank : i + 1;
+    item.rank = prev && prev.total === item.total ? prev.rank : i + 1;
     prev = item;
   });
   return items;
@@ -98,7 +91,6 @@ export function computeStandings(
     const scores = scoresByPlayer.get(player.id) ?? [];
     const pens = penaltiesByPlayer.get(player.id) ?? [];
     const strokes = scores.reduce((sum, s) => sum + s.strokes, 0);
-    const parPlayed = scores.reduce((sum, s) => sum + (barsById.get(s.bar_id)?.par ?? 0), 0);
     const penalties = pens.filter((p) => p.strokes > 0).reduce((sum, p) => sum + p.strokes, 0);
     const bonuses = -pens.filter((p) => p.strokes < 0).reduce((sum, p) => sum + p.strokes, 0);
     const total = strokes + penalties - bonuses;
@@ -109,8 +101,6 @@ export function computeStandings(
       penalties,
       bonuses,
       total,
-      parPlayed,
-      toPar: total - parPlayed,
       holesPlayed: scores.length,
       rank: null,
       byBar: Object.fromEntries(scores.map((s) => [s.bar_id, s.strokes])),
@@ -126,7 +116,6 @@ export function computeStandings(
       members,
       teamAdjustment: adj,
       total: members.reduce((s, m) => s + m.total, 0) + adj,
-      toPar: members.reduce((s, m) => s + m.toPar, 0) + adj,
       holesPlayed: Math.max(0, ...members.map((m) => m.holesPlayed)),
       rank: null,
     };
@@ -134,17 +123,6 @@ export function computeStandings(
   rank(teams, (t) => t.team.name, (t) => t.members.some(hasResult) || t.teamAdjustment !== 0);
 
   return { players, teams };
-}
-
-const MINUS = "−";
-
-/** "+3", "−1", "±0"; may have one decimal ("+1.5"). */
-export function formatToPar(n: number): string {
-  const abs = Math.abs(n);
-  const str = Number.isInteger(abs) ? String(abs) : abs.toLocaleString("en-GB", { maximumFractionDigits: 1 });
-  if (n > 0) return `+${str}`;
-  if (n < 0) return `${MINUS}${str}`;
-  return "±0";
 }
 
 export function formatScore(n: number): string {
@@ -158,17 +136,4 @@ export function formatRank(rank: number | null, tied: boolean): string {
 
 export function isTied<T extends { rank: number | null }>(list: T[], item: T): boolean {
   return item.rank !== null && list.filter((x) => x.rank === item.rank).length > 1;
-}
-
-/** Golf name for a single hole result. */
-export function holeLabel(strokes: number, par: number): string {
-  if (strokes === 1) return "Hole-in-One";
-  const d = strokes - par;
-  if (d <= -3) return "Albatross";
-  if (d === -2) return "Eagle";
-  if (d === -1) return "Birdie";
-  if (d === 0) return "Par";
-  if (d === 1) return "Bogey";
-  if (d === 2) return "Double Bogey";
-  return `+${d}`;
 }

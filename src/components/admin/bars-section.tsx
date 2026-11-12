@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { BarRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
 import { ChevronDownIcon, ChevronUpIcon, EditIcon, PinIcon, PlusIcon } from "../icons";
-import { Button, Card, Empty, Field, IconButton, SectionTitle, Sheet, Stepper, TextArea, cx } from "../ui";
+import { Button, Card, Empty, Field, IconButton, SectionTitle, Sheet, TextArea, cx } from "../ui";
 
 function BarSheet({ bar, onClose }: { bar: BarRow | "new"; onClose: () => void }) {
   const { runAdmin } = useEvent();
@@ -13,7 +13,6 @@ function BarSheet({ bar, onClose }: { bar: BarRow | "new"; onClose: () => void }
     name: editing?.name ?? "",
     address: editing?.address ?? "",
     maps_url: editing?.maps_url ?? "",
-    par: editing?.par ?? 3,
     drink: editing?.drink ?? "",
     note: editing?.note ?? "",
   });
@@ -37,13 +36,6 @@ function BarSheet({ bar, onClose }: { bar: BarRow | "new"; onClose: () => void }
     <Sheet open onClose={onClose} title={editing ? "Edit bar" : "Add bar"}>
       <div className="space-y-5">
         <Field label="Name" value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={60} autoFocus={!editing} />
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-[15px]">Par</p>
-            <p className="text-xs text-muted">Sips for the drink</p>
-          </div>
-          <Stepper label="Par" value={form.par} onChange={(v) => set("par", v ?? 1)} min={1} max={20} />
-        </div>
         <Field label="Drink" placeholder="e.g. Half pint of lager" value={form.drink} onChange={(e) => set("drink", e.target.value)} maxLength={60} />
         <Field label="Address" value={form.address} onChange={(e) => set("address", e.target.value)} maxLength={200} autoComplete="street-address" />
         <Field
@@ -93,7 +85,6 @@ export function BarsSection() {
   const { bars, event } = useSnapshot();
   const { runAdmin, submit } = useEvent();
   const [edit, setEdit] = useState<BarRow | "new" | null>(null);
-  const totalPar = bars.reduce((s, b) => s + b.par, 0);
 
   return (
     <div>
@@ -104,7 +95,7 @@ export function BarsSection() {
           </Button>
         }
       >
-        Route · {bars.length} bars · par {totalPar}
+        Route · {bars.length} bars
       </SectionTitle>
       {bars.length === 0 ? (
         <Empty>Add the bars in route order.</Empty>
@@ -114,15 +105,14 @@ export function BarsSection() {
             const current = bar.id === event.current_bar_id;
             return (
               <div key={bar.id} className={cx("flex items-center gap-1 py-1 pl-4", current && "bg-accent-soft")}>
-                <span className={cx("tabular w-6 text-sm", current ? "font-black text-text" : "text-faint")}>{i + 1}</span>
+                <span className={cx("tabular w-6 text-sm", current ? "font-bold text-text" : "text-faint")}>{i + 1}</span>
                 <button type="button" onClick={() => setEdit(bar)} className="min-h-12 min-w-0 flex-1 text-left">
                   <span className="flex items-center gap-2">
                     <span className="truncate">{bar.name}</span>
                     <EditIcon size={14} className="shrink-0 text-faint" />
                   </span>
                   <span className="block truncate text-xs text-muted">
-                    Par {bar.par}
-                    {bar.drink && ` · ${bar.drink}`}
+                    {bar.drink || "No drink set"}
                   </span>
                 </button>
                 <IconButton

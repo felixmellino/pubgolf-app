@@ -8,11 +8,10 @@ import { Empty, PageTitle, cx } from "../ui";
 export function RouteView() {
   const { bars, event } = useSnapshot();
   const currentIdx = bars.findIndex((b) => b.id === event.current_bar_id);
-  const totalPar = bars.reduce((s, b) => s + b.par, 0);
 
   return (
     <div>
-      <PageTitle eyebrow={`${bars.length} stops · par ${totalPar}`}>Route</PageTitle>
+      <PageTitle eyebrow={`${bars.length} stops`}>Route</PageTitle>
       {bars.length === 0 ? (
         <Empty>The route is still being planned.</Empty>
       ) : (
@@ -31,7 +30,7 @@ export function RouteView() {
                 <span
                   className={cx(
                     "tabular relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border text-sm",
-                    state === "current" && "border-text bg-accent text-accent-ink font-black",
+                    state === "current" && "border-text bg-accent text-accent-ink font-bold",
                     state === "done" && "border-line-strong bg-surface-2 text-muted",
                     (state === "next" || state === "todo") && "border-line bg-bg text-muted",
                   )}
@@ -49,12 +48,8 @@ export function RouteView() {
                     <div className="min-w-0">
                       {state === "current" && <p className="mb-1 inline-block rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold">We’re here</p>}
                       {state === "next" && <p className="mb-0.5 text-xs text-muted">Up next</p>}
-                      <p className="font-display text-[18px] font-extrabold tracking-tight">{bar.name}</p>
+                      <p className="text-[16px] font-semibold">{bar.name}</p>
                       {bar.address && <p className="mt-0.5 text-sm text-muted">{bar.address}</p>}
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-[11px] uppercase tracking-wider text-muted">Par</p>
-                      <p className="tabular text-[28px] font-black leading-none">{bar.par}</p>
                     </div>
                   </div>
                   {bar.drink && (

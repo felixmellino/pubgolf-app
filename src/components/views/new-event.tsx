@@ -46,7 +46,7 @@ export function NewEventView() {
       <main className="mx-auto w-full max-w-md px-6 pb-10 pt-[max(3rem,env(safe-area-inset-top))]">
         <PageTitle eyebrow="Event created">Your admin link</PageTitle>
         <Card className="overflow-hidden p-5 ring-2 ring-accent">
-          <p className="font-display text-xl font-extrabold tracking-tight">Save this link – it’s your key. 🔑</p>
+          <p className="font-display text-xl font-semibold tracking-tight">Save this link – it’s your key. 🔑</p>
           <p className="mt-2 text-sm leading-relaxed text-muted">
             Only this link lets you enter scores and manage the event. It is shown only now. You’re already signed in on
             this device; on another device just open the link.

@@ -88,7 +88,7 @@ export function Card({ className, children }: { className?: string; children: Re
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-3 mt-8 flex items-end justify-between gap-3 first:mt-0">
-      <h2 className="font-display text-[17px] font-bold tracking-tight">{children}</h2>
+      <h2 className="text-[13px] font-semibold uppercase tracking-wider text-muted">{children}</h2>
       {action}
     </div>
   );
@@ -98,14 +98,14 @@ export function PageTitle({ eyebrow, children }: { eyebrow?: ReactNode; children
   return (
     <header className="mb-6">
       {eyebrow && <p className="mb-1 text-[13px] font-medium text-muted">{eyebrow}</p>}
-      <h1 className="font-display text-[32px] font-extrabold leading-none tracking-tight">{children}</h1>
+      <h1 className="font-display text-[24px] font-semibold leading-tight tracking-tight">{children}</h1>
     </header>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-[var(--radius-card)] border-2 border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+    <p className="rounded-[var(--radius-card)] border border-dashed border-line-strong px-4 py-8 text-center text-sm text-muted">
       {children}
     </p>
   );
@@ -272,13 +272,13 @@ export function Stepper({
         aria-label={`${label}: less`}
         disabled={value === null}
         onClick={() => onChange(value === null || value <= min ? null : value - 1)}
-        className="flex size-14 items-center justify-center rounded-full bg-surface-2 text-text transition-transform active:scale-95 active:bg-line disabled:opacity-30"
+        className="flex size-12 items-center justify-center rounded-full bg-surface-2 text-text transition-transform active:scale-95 active:bg-line disabled:opacity-30"
       >
-        <MinusIcon size={24} />
+        <MinusIcon size={20} />
       </button>
       <span
         className={cx(
-          "tabular w-12 text-center text-[30px] font-extrabold",
+          "tabular w-10 text-center text-[22px] font-semibold",
           value === null ? "text-faint" : "text-text",
           pending && "opacity-70",
         )}
@@ -291,9 +291,9 @@ export function Stepper({
         aria-label={`${label}: more`}
         disabled={value !== null && value >= max}
         onClick={() => onChange(value === null ? min : Math.min(max, value + 1))}
-        className="flex size-14 items-center justify-center rounded-full bg-accent text-accent-ink transition-transform active:scale-95 active:brightness-95 disabled:opacity-30"
+        className="flex size-12 items-center justify-center rounded-full bg-accent text-accent-ink transition-transform active:scale-95 active:brightness-95 disabled:opacity-30"
       >
-        <PlusIcon size={24} />
+        <PlusIcon size={20} />
       </button>
     </div>
   );
@@ -347,7 +347,7 @@ export function Sheet({
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-strong" />
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="font-display text-xl font-extrabold tracking-tight">{title}</h2>
+              <h2 className="font-display text-lg font-semibold tracking-tight">{title}</h2>
               <IconButton label="Close" onClick={onClose} className="-mr-3">
                 <CloseIcon />
               </IconButton>

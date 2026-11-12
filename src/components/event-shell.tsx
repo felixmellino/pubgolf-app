@@ -85,7 +85,7 @@ function Header() {
           <FlagIcon size={18} />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-[16px] font-extrabold tracking-tight">{event.name}</p>
+          <p className="truncate font-display text-[15px] font-semibold tracking-tight">{event.name}</p>
           <p className="truncate text-xs font-medium text-muted">
             {event.status === "live" && current ? `Hole ${idx + 1}/${bars.length} · ${current.name}` : STATUS_LABEL[event.status]}
           </p>
@@ -162,7 +162,7 @@ function BottomNav() {
 function CenterMessage({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col items-center justify-center gap-4 px-6 text-center">
-      <h1 className="font-display text-2xl font-extrabold">{title}</h1>
+      <h1 className="font-display text-2xl font-semibold">{title}</h1>
       {children}
     </main>
   );
