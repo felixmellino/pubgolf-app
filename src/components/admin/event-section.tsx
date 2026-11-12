@@ -5,16 +5,16 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { useIsClient } from "@/lib/use-is-client";
 import { adminLink, removeAdminSession } from "@/lib/storage";
-import type { EventMode, EventStatus } from "@/lib/types";
+import type { EventStatus } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
 import { ShareIcon } from "../icons";
-import { Button, Card, CopyButton, Field, SectionTitle, Segmented, Sheet, Toggle, useToast } from "../ui";
+import { Button, Card, CopyButton, Field, SectionTitle, Sheet, useToast } from "../ui";
 
 function JoinQr({ url }: { url: string }) {
   const [svg, setSvg] = useState("");
   useEffect(() => {
     // Dark modules on a light field: inverted QR codes don't scan on every phone.
-    QRCode.toString(url, { type: "svg", margin: 2, errorCorrectionLevel: "M", color: { dark: "#0b0d0c", light: "#ebe8e1" } })
+    QRCode.toString(url, { type: "svg", margin: 2, errorCorrectionLevel: "M", color: { dark: "#0f1311", light: "#ffffff" } })
       .then(setSvg)
       .catch(() => setSvg(""));
   }, [url]);
@@ -97,7 +97,7 @@ function ShareCard() {
     <Card className="p-5">
       <div className="mb-5 text-center">
         <p className="text-[13px] text-muted">Beitritts-Code</p>
-        <p className="tabular mt-1 text-[40px] font-semibold tracking-[0.25em] text-accent">{event.join_code}</p>
+        <p className="tabular mt-1 text-[40px] font-black tracking-[0.2em]">{event.join_code}</p>
       </div>
       {origin && <JoinQr url={joinUrl} />}
       <div className="mt-5 grid grid-cols-2 gap-2">
@@ -185,25 +185,6 @@ function SettingsCard() {
           Speichern
         </Button>
       )}
-      <div>
-        <p className="mb-1.5 text-[13px] text-muted">Modus</p>
-        <Segmented<EventMode>
-          label="Event-Modus"
-          value={event.mode}
-          onChange={(mode) => void runAdmin({ action: "updateEvent", mode })}
-          options={[
-            { value: "both", label: "Beides" },
-            { value: "teams", label: "Teams" },
-            { value: "solo", label: "Einzel" },
-          ]}
-        />
-      </div>
-      <Toggle
-        label="Selbst beitreten"
-        description="Teilnehmer dürfen sich mit Namen selbst eintragen"
-        checked={event.allow_self_join}
-        onChange={(v) => void runAdmin({ action: "updateEvent", allow_self_join: v })}
-      />
     </Card>
   );
 }

@@ -5,51 +5,7 @@ import { formatStrokesDelta } from "@/lib/format";
 import type { PenaltyTypeRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
 import { EditIcon, PlusIcon } from "../icons";
-import { Button, Card, Empty, Field, IconButton, SectionTitle, Sheet, TextArea, cx, useToast } from "../ui";
-
-function TextsCard() {
-  const { event } = useSnapshot();
-  const { runAdmin } = useEvent();
-  const toast = useToast();
-  const [rules, setRules] = useState(event.rules_text);
-  const [hints, setHints] = useState(event.hints_text);
-  const [phone, setPhone] = useState(event.emergency_number);
-  const [busy, setBusy] = useState(false);
-  const dirty = rules !== event.rules_text || hints !== event.hints_text || phone !== event.emergency_number;
-
-  return (
-    <Card className="space-y-5 p-5">
-      <TextArea label="Spielregeln" value={rules} onChange={(e) => setRules(e.target.value)} maxLength={4000} rows={7} />
-      <TextArea label="Hinweise (Alkoholfrei, Heimweg, …)" value={hints} onChange={(e) => setHints(e.target.value)} maxLength={4000} rows={5} />
-      <Field
-        label="Notfallnummer / Ansprechperson"
-        type="tel"
-        inputMode="tel"
-        placeholder="+49 …"
-        value={phone}
-        onChange={(e) => setPhone(e.target.value)}
-        maxLength={40}
-        hint="Erscheint oben im Info-Tab mit Anruf-Button."
-      />
-      <Button
-        variant="primary"
-        block
-        disabled={!dirty || busy}
-        onClick={async () => {
-          setBusy(true);
-          try {
-            await runAdmin({ action: "updateEvent", rules_text: rules, hints_text: hints, emergency_number: phone });
-            toast("Info-Texte gespeichert");
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        {dirty ? "Speichern" : "Gespeichert"}
-      </Button>
-    </Card>
-  );
-}
+import { Button, Card, Empty, Field, IconButton, SectionTitle, Sheet, cx } from "../ui";
 
 function PenaltyTypeSheet({ item, onClose }: { item: PenaltyTypeRow | "new"; onClose: () => void }) {
   const { runAdmin } = useEvent();
@@ -75,7 +31,7 @@ function PenaltyTypeSheet({ item, onClose }: { item: PenaltyTypeRow | "new"; onC
   return (
     <Sheet open onClose={onClose} title={editing ? "Eintrag bearbeiten" : "Strafe / Bonus anlegen"}>
       <div className="space-y-5">
-        <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="z. B. Verschüttet" autoFocus={!editing} />
+        <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="z. B. Drink verschüttet" autoFocus={!editing} />
         <div className="flex items-center justify-between">
           <div>
             <p className="text-[15px]">Wirkung</p>
@@ -85,7 +41,7 @@ function PenaltyTypeSheet({ item, onClose }: { item: PenaltyTypeRow | "new"; onC
             <IconButton label="weniger" onClick={() => step(-1)} className="border border-line text-xl">
               −
             </IconButton>
-            <span className={cx("tabular w-12 text-center text-2xl font-semibold", strokes < 0 && "text-accent")}>{formatStrokesDelta(strokes)}</span>
+            <span className={cx("tabular w-12 text-center text-2xl font-semibold", strokes < 0 && "text-brand")}>{formatStrokesDelta(strokes)}</span>
             <IconButton label="mehr" onClick={() => step(1)} className="border border-line text-xl">
               +
             </IconButton>
@@ -137,7 +93,7 @@ export function CatalogSection() {
         <Card className="divide-y divide-line">
           {penaltyTypes.map((p) => (
             <button key={p.id} type="button" onClick={() => setEdit(p)} className="flex min-h-14 w-full items-center gap-4 px-4 py-2 text-left active:bg-surface-2">
-              <span className={cx("tabular w-9 font-semibold", p.strokes < 0 ? "text-accent" : "text-text")}>{formatStrokesDelta(p.strokes)}</span>
+              <span className={cx("tabular inline-flex h-8 min-w-11 items-center justify-center rounded-xl text-[15px] font-black", p.strokes < 0 ? "bg-accent text-accent-ink" : "bg-hot text-white")}>{formatStrokesDelta(p.strokes)}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{p.name}</span>
                 {p.description && <span className="block truncate text-xs text-muted">{p.description}</span>}
@@ -148,9 +104,6 @@ export function CatalogSection() {
         </Card>
       )}
       <p className="mt-2 text-xs text-faint">Änderungen wirken sich nur auf künftig vergebene Strafen aus.</p>
-
-      <SectionTitle>Info-Texte</SectionTitle>
-      <TextsCard />
 
       {edit !== null && <PenaltyTypeSheet item={edit} onClose={() => setEdit(null)} />}
     </div>

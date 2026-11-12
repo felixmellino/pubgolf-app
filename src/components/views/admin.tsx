@@ -21,7 +21,7 @@ export function AdminView() {
       <div className="pt-10 text-center">
         <h1 className="font-display text-2xl font-semibold">Kein Admin-Zugang</h1>
         <p className="mt-2 text-muted">Öffne deinen Admin-Link auf diesem Gerät.</p>
-        <Link href={`/e/${code}`} className="mt-6 inline-block text-accent">
+        <Link href={`/e/${code}`} className="mt-6 inline-block text-brand">
           Zum Leaderboard
         </Link>
       </div>
@@ -38,9 +38,9 @@ export function AdminView() {
             onChange={setTab}
             options={[
               { value: "event", label: "Event" },
-              { value: "players", label: "Spieler" },
+              { value: "players", label: "Teams" },
               { value: "bars", label: "Route" },
-              { value: "rules", label: "Regeln" },
+              { value: "rules", label: "Strafen" },
               { value: "log", label: "Log" },
             ]}
           />

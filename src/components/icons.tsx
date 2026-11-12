@@ -131,6 +131,23 @@ export const PhoneIcon = (p: IconProps) => (
     <path d="M5 4h3.5l1.5 4.5-2.2 1.3a11 11 0 0 0 5.4 5.4l1.3-2.2L19 14.5V18a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2Z" />
   </Icon>
 );
+export const WarningIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 4 2.8 19.5h18.4L12 4Z" />
+    <path d="M12 10v4.5M12 17.2v.1" />
+  </Icon>
+);
+export const CrownIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m3.5 8 4.5 4 4-6.5 4 6.5 4.5-4-1.8 10.5H5.3L3.5 8Z" />
+  </Icon>
+);
+export const BeerIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5.5 7.5h10v12a1.5 1.5 0 0 1-1.5 1.5H7a1.5 1.5 0 0 1-1.5-1.5v-12ZM15.5 10h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2" />
+    <path d="M5.5 7.5a2.5 2.5 0 0 1 2.3-3.5 3 3 0 0 1 5.2-.5 2.5 2.5 0 0 1 2.5 4" />
+  </Icon>
+);
 export const EditIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" />

@@ -34,10 +34,23 @@ if (fresh) {
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
     create publication supabase_realtime;
   `);
-  for (const f of readdirSync(MIGRATIONS).filter((x) => x.endsWith(".sql")).sort()) {
-    await db.exec(readFileSync(join(MIGRATIONS, f), "utf8"));
-  }
   console.log("mock-supabase: fresh database created in .pglite-dev");
+}
+
+// Track applied migrations (outside the public schema) so new files apply on restart.
+await db.exec("create schema if not exists mock_meta; create table if not exists mock_meta.migrations (name text primary key)");
+const files = readdirSync(MIGRATIONS).filter((x) => x.endsWith(".sql")).sort();
+const applied = new Set((await db.query("select name from mock_meta.migrations")).rows.map((r) => r.name));
+if (!fresh && applied.size === 0) {
+  // Database created before tracking existed: the initial schema is already there.
+  await db.query("insert into mock_meta.migrations (name) values ($1)", [files[0]]);
+  applied.add(files[0]);
+}
+for (const f of files) {
+  if (applied.has(f)) continue;
+  await db.exec(readFileSync(join(MIGRATIONS, f), "utf8"));
+  await db.query("insert into mock_meta.migrations (name) values ($1)", [f]);
+  console.log(`mock-supabase: applied ${f}`);
 }
 
 const ident = (s) => {

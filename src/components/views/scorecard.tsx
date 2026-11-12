@@ -6,7 +6,8 @@ import { formatToPar, holeLabel } from "@/lib/standings";
 import type { BarRow, PlayerRow, TeamRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
 import { ChevronRightIcon, CloseIcon, PlusIcon } from "../icons";
-import { Avatar, Button, Card, Empty, Field, IconButton, PageTitle, Segmented, Sheet, Stepper, cx, initials, useToast } from "../ui";
+import { teamHex } from "@/lib/teams";
+import { Avatar, Button, Card, Empty, Field, IconButton, PageTitle, Segmented, Sheet, Stepper, cx, useToast } from "../ui";
 
 // ---------------------------------------------------------------------------
 // Penalties & bonuses sheet (admin)
@@ -41,10 +42,10 @@ function PenaltySheet({ target, bar, onClose }: { target: Target; bar: BarRow | 
               key={t.id}
               type="button"
               onClick={() => add({ penaltyTypeId: t.id, note: note.trim() }, `${t.name} ${formatStrokesDelta(t.strokes)}`)}
-              className="flex min-h-14 items-center justify-between gap-2 rounded-xl border border-line bg-surface-2 px-3.5 text-left text-sm active:bg-line"
+              className="flex min-h-14 items-center justify-between gap-2 rounded-2xl bg-surface-2 px-3.5 text-left text-sm font-semibold active:bg-line"
             >
               <span className="line-clamp-2">{t.name}</span>
-              <span className={cx("tabular text-base font-semibold", t.strokes < 0 ? "text-accent" : "text-text")}>
+              <span className={cx("tabular inline-flex h-8 min-w-11 items-center justify-center rounded-xl text-[15px] font-black", t.strokes < 0 ? "bg-accent text-accent-ink" : "bg-hot text-white")}>
                 {formatStrokesDelta(t.strokes)}
               </span>
             </button>
@@ -89,7 +90,7 @@ function PenaltySheet({ target, bar, onClose }: { target: Target; bar: BarRow | 
         <ul className="divide-y divide-line rounded-xl border border-line">
           {entries.map((p) => (
             <li key={p.id} className="flex items-center gap-3 pl-4">
-              <span className={cx("tabular w-8 font-semibold", p.strokes < 0 ? "text-accent" : "text-text")}>{formatStrokesDelta(p.strokes)}</span>
+              <span className={cx("tabular w-8 font-black", p.strokes < 0 ? "text-brand" : "text-danger")}>{formatStrokesDelta(p.strokes)}</span>
               <span className="min-w-0 flex-1 py-2.5">
                 <span className="block truncate text-sm">{p.label}</span>
                 <span className="block truncate text-xs text-faint">
@@ -117,8 +118,8 @@ function SyncLine() {
   const { queue, live } = useEvent();
   const n = queue.pending.length;
   return (
-    <p className={cx("mb-4 flex items-center gap-2 text-xs", n ? "text-accent" : "text-muted")} aria-live="polite">
-      <span className={cx("size-1.5 rounded-full", n ? "animate-pulse bg-accent" : "bg-faint")} />
+    <p className={cx("mb-4 flex items-center gap-2 text-xs font-semibold", n ? "text-text" : "text-muted")} aria-live="polite">
+      <span className={cx("size-2 rounded-full", n ? "animate-pulse bg-accent ring-2 ring-text/20" : "bg-[#1baf7a]")} />
       {n === 0
         ? "Alle Einträge synchronisiert"
         : queue.offline || live === "offline"
@@ -147,7 +148,7 @@ function ScoreInput() {
   const idx = bars.indexOf(bar);
   const next = bars[idx + 1] ?? null;
   const strokesOf = (playerId: string) => scores.find((s) => s.bar_id === bar.id && s.player_id === playerId)?.strokes ?? null;
-  const showTeams = event.mode !== "solo" && teams.length > 0;
+  const showTeams = teams.length > 0;
   const groups: { team: TeamRow | null; members: PlayerRow[] }[] = showTeams
     ? [
         ...teams.map((t) => ({ team: t, members: players.filter((p) => p.team_id === t.id) })),
@@ -166,29 +167,29 @@ function ScoreInput() {
             aria-selected={b.id === bar.id}
             onClick={() => setSelectedId(b.id)}
             className={cx(
-              "flex min-h-12 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-sm",
-              b.id === bar.id ? "border-line-strong bg-surface-2 text-text" : "border-line text-muted",
+              "flex min-h-12 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors",
+              b.id === bar.id ? "bg-text text-white [&>span:first-child]:text-accent" : "bg-surface text-muted shadow-[var(--shadow-card)]",
             )}
           >
-            <span className={cx("tabular", b.id === event.current_bar_id ? "text-accent" : "text-faint")}>{i + 1}</span>
+            <span className={cx("tabular font-black", b.id === event.current_bar_id ? "text-text" : "text-faint")}>{i + 1}</span>
             <span className="max-w-28 truncate">{b.name}</span>
           </button>
         ))}
       </div>
 
-      <Card className={cx("mb-3 p-4", bar.id === event.current_bar_id && "border-accent/40")}>
+      <Card className={cx("mb-3 p-4", bar.id === event.current_bar_id && "ring-2 ring-accent")}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs text-muted">
               Loch {idx + 1} von {bars.length}
-              {bar.id === event.current_bar_id && <span className="text-accent"> · aktuell</span>}
+              {bar.id === event.current_bar_id && <span className="text-brand"> · aktuell</span>}
             </p>
-            <p className="truncate font-display text-xl font-semibold">{bar.name}</p>
+            <p className="truncate font-display text-[22px] font-extrabold tracking-tight">{bar.name}</p>
             {bar.drink && <p className="text-sm text-muted">{bar.drink}</p>}
           </div>
           <div className="text-right">
             <p className="text-xs text-muted">Par</p>
-            <p className="tabular text-3xl font-semibold">{bar.par}</p>
+            <p className="tabular text-[34px] font-black leading-none">{bar.par}</p>
           </div>
         </div>
       </Card>
@@ -200,8 +201,8 @@ function ScoreInput() {
           {showTeams && (
             <div className="mb-2 flex items-center justify-between">
               <p className="text-[13px] text-muted">
-                <span className="tabular mr-2 text-faint">{team ? initials(team.name) : "–"}</span>
-                {team?.name ?? "Ohne Team"}
+                <span className="mr-2 inline-block size-2.5 rounded-full align-middle" style={{ background: team ? teamHex(team.color) : "var(--color-faint)" }} />
+                <span className="font-display text-[15px] font-extrabold text-text">{team?.name ?? "Ohne Team"}</span>
               </p>
               {team && (
                 <button type="button" onClick={() => setTarget({ kind: "team", team })} className="min-h-10 px-1 text-xs text-muted active:text-text">
@@ -226,12 +227,12 @@ function ScoreInput() {
                       className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left"
                       aria-label={`${p.name}: Strafen und Boni`}
                     >
-                      <Avatar name={p.name} emoji={p.emoji} size={36} />
+                      <Avatar name={p.name} color={teams.find((t) => t.id === p.team_id)?.color} size={36} />
                       <span className="min-w-0">
                         <span className="block truncate text-[15px]">{p.name}</span>
                         <span className="block truncate text-xs text-muted">
                           {value !== null ? holeLabel(value, bar.par) : "Strafe/Bonus"}
-                          {net !== 0 && <span className={net < 0 ? "text-accent" : "text-text"}> · {formatStrokesDelta(net)}</span>}
+                          {net !== 0 && <span className={net < 0 ? "text-brand" : "text-text"}> · {formatStrokesDelta(net)}</span>}
                         </span>
                       </span>
                     </button>
@@ -285,8 +286,7 @@ function ScoreGrid() {
   );
   const byPlayer = new Map(standings.players.map((s) => [s.player.id, s]));
   const cell = (barId: string, playerId: string) => scores.find((s) => s.bar_id === barId && s.player_id === playerId)?.strokes;
-  const showTeams = event.mode !== "solo" && teams.length > 0;
-  const teamName = (id: string | null) => teams.find((t) => t.id === id)?.name;
+  const teamOf = (id: string | null) => teams.find((t) => t.id === id);
 
   return (
     <div className="-mx-5 overflow-x-auto px-5 pb-2 no-scrollbar">
@@ -295,10 +295,9 @@ function ScoreGrid() {
           <tr>
             <th className="sticky left-0 z-10 bg-bg pb-3 pr-3 text-left align-bottom text-xs font-normal text-muted">Loch · Par</th>
             {columns.map((p) => (
-              <th key={p.id} scope="col" className={cx("w-14 px-1 pb-3 align-bottom font-normal", p.id === meId && "text-accent")}>
+              <th key={p.id} scope="col" className={cx("w-14 px-1 pb-3 align-bottom font-semibold", p.id === meId ? "text-text" : "text-muted")}>
                 <div className="flex flex-col items-center gap-1">
-                  {showTeams && <span className="tabular text-[10px] text-faint">{teamName(p.team_id) ? initials(teamName(p.team_id)!) : "–"}</span>}
-                  <Avatar name={p.name} emoji={p.emoji} size={30} highlight={p.id === meId} />
+                  <Avatar name={p.name} color={teamOf(p.team_id)?.color} size={30} ring={p.id === meId} />
                   <span className="max-w-14 truncate text-[11px]">{p.name}</span>
                 </div>
               </th>
@@ -314,7 +313,7 @@ function ScoreGrid() {
                   scope="row"
                   className={cx(
                     "sticky left-0 z-10 max-w-36 border-t border-line bg-bg py-2.5 pr-3 text-left font-normal",
-                    current && "text-accent",
+                    current && "font-bold",
                   )}
                 >
                   <span className="tabular mr-2 text-faint">{i + 1}</span>
@@ -330,7 +329,7 @@ function ScoreGrid() {
                       className={cx(
                         "tabular border-t border-line text-center text-base",
                         current && "bg-accent-soft",
-                        d === null ? "text-faint" : d < 0 ? "font-semibold text-accent" : d === 0 ? "text-text" : "text-muted",
+                        d === null ? "text-faint" : d < 0 ? "font-black text-brand" : d === 0 ? "font-semibold text-text" : "font-semibold text-danger",
                       )}
                       aria-label={v === undefined ? "kein Score" : `${v} Schläge`}
                     >

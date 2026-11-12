@@ -13,11 +13,12 @@ Mobile-first PWA for a pub golf night. One admin per event writes everything; ev
 ## Conventions
 
 - UI text: German. Code, identifiers, comments: English.
-- All writes go through `POST /api/events/[eventId]/admin` (admin token) or `POST /api/events/[eventId]/join` (self-join only). Never write from the browser with the anon key; RLS forbids it anyway.
+- All writes go through `POST /api/events/[eventId]/admin` (admin token). Participants have no write endpoint; their character choice is device-local. Never write from the browser with the anon key; RLS forbids it anyway.
 - Server-only code lives in `src/lib/server/` and imports `server-only`. The service role key must never reach client code or a `NEXT_PUBLIC_` variable.
 - New tables: add a migration in `supabase/migrations/`, enable RLS, add a select-only policy, revoke writes from `anon`/`authenticated`, add to the `supabase_realtime` publication, and extend `tests/rls.test.ts`.
 - Standings are always derived (`src/lib/standings.ts`), never stored.
-- Design: dark only, one accent color (`--accent`, amber). Scores use tabular monospace. Tap targets ≥ 48px.
+- Design: light, ink type, lime `--color-accent` for actions (always with ink text), `--color-brand` for highlighted text, team colors from `src/lib/teams.ts` (fixed order, never color alone). Scores use bold tabular figures. Tap targets ≥ 48px.
+- Players come from `src/lib/roster.ts`; play is team-only.
 
 ## Git
 

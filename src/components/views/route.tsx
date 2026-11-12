@@ -31,7 +31,7 @@ export function RouteView() {
                 <span
                   className={cx(
                     "tabular relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border text-sm",
-                    state === "current" && "border-accent bg-accent text-accent-ink font-semibold",
+                    state === "current" && "border-text bg-accent text-accent-ink font-black",
                     state === "done" && "border-line-strong bg-surface-2 text-muted",
                     (state === "next" || state === "todo") && "border-line bg-bg text-muted",
                   )}
@@ -41,20 +41,20 @@ export function RouteView() {
                 <div
                   className={cx(
                     "min-w-0 flex-1 rounded-[var(--radius-card)] border p-4",
-                    state === "current" ? "border-accent/45 bg-accent-soft" : "border-line bg-surface",
+                    state === "current" ? "border-transparent bg-surface shadow-[var(--shadow-card)] ring-2 ring-accent" : "border-transparent bg-surface shadow-[var(--shadow-card)]",
                     state === "done" && "opacity-60",
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      {state === "current" && <p className="mb-0.5 text-xs text-accent">Hier sind wir</p>}
+                      {state === "current" && <p className="mb-1 inline-block rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold">Hier sind wir</p>}
                       {state === "next" && <p className="mb-0.5 text-xs text-muted">Als Nächstes</p>}
-                      <p className="font-display text-[17px] font-semibold">{bar.name}</p>
+                      <p className="font-display text-[18px] font-extrabold tracking-tight">{bar.name}</p>
                       {bar.address && <p className="mt-0.5 text-sm text-muted">{bar.address}</p>}
                     </div>
                     <div className="shrink-0 text-right">
                       <p className="text-[11px] uppercase tracking-wider text-muted">Par</p>
-                      <p className="tabular text-2xl font-semibold leading-none">{bar.par}</p>
+                      <p className="tabular text-[28px] font-black leading-none">{bar.par}</p>
                     </div>
                   </div>
                   {bar.drink && (

@@ -46,12 +46,12 @@ export function AdminLinkView() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-5 px-6 text-center">
-      <ShieldIcon size={32} className="mx-auto text-accent" />
+      <ShieldIcon size={32} className="mx-auto text-brand" />
       {error ? (
         <>
           <h1 className="font-display text-2xl font-semibold">Link ungültig</h1>
           <p className="text-muted">{error}. Prüfe, ob du den vollständigen Admin-Link geöffnet hast.</p>
-          <Link href="/" className="text-accent">
+          <Link href="/" className="text-brand">
             Zur Startseite
           </Link>
         </>
@@ -60,7 +60,7 @@ export function AdminLinkView() {
           <>
             <h1 className="font-display text-2xl font-semibold">Kein Admin-Zugang</h1>
             <p className="text-muted">Öffne den Admin-Link, den du beim Erstellen des Events gespeichert hast.</p>
-            <Link href="/" className="text-accent">
+            <Link href="/" className="text-brand">
               Zur Startseite
             </Link>
           </>

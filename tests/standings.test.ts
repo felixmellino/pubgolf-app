@@ -5,7 +5,7 @@ import type { BarRow, PenaltyLogRow, PlayerRow, ScoreRow, TeamRow } from "@/lib/
 const E = "e";
 const bar = (id: string, par: number, position: number): BarRow =>
   ({ id, event_id: E, par, position, name: id, address: "", maps_url: "", drink: "", note: "", created_at: "" });
-const team = (id: string): TeamRow => ({ id, event_id: E, name: id, sort_order: 0, created_at: "" });
+const team = (id: string): TeamRow => ({ id, event_id: E, name: id, color: "blue", sort_order: 0, created_at: "" });
 const player = (id: string, team_id: string | null = null): PlayerRow =>
   ({ id, event_id: E, team_id, name: id, emoji: "", created_at: "" });
 const score = (player_id: string, bar_id: string, strokes: number): ScoreRow =>
@@ -53,7 +53,7 @@ describe("computeStandings", () => {
     expect(players.map((p) => [p.player.id, p.rank])).toEqual([["a", 1], ["b", 1], ["c", 3], ["idle", null]]);
   });
 
-  it("averages team members and adds team penalties", () => {
+  it("sums team members' sips and adds team penalties", () => {
     const { teams } = computeStandings({
       bars,
       teams: [team("t1"), team("t2")],
@@ -63,7 +63,7 @@ describe("computeStandings", () => {
     });
     const t1 = teams.find((t) => t.team.id === "t1")!;
     const t2 = teams.find((t) => t.team.id === "t2")!;
-    expect(t1).toMatchObject({ total: 2.5, toPar: -0.5, rank: 1 });
+    expect(t1).toMatchObject({ total: 5, toPar: -1, rank: 1 });
     expect(t2).toMatchObject({ total: 4, toPar: 1, teamAdjustment: 1, rank: 2 });
   });
 

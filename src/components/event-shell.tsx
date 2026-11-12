@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { CharacterPicker } from "./character-picker";
 import { useEvent } from "./event-provider";
-import { CloudOffIcon, GridIcon, InfoIcon, RouteIcon, ShieldIcon, TrophyIcon } from "./icons";
-import { Button, cx } from "./ui";
+import { CloudOffIcon, FlagIcon, GridIcon, RouteIcon, ShieldIcon, TrophyIcon, WarningIcon } from "./icons";
+import { Avatar, Button, Sheet, cx } from "./ui";
 
 const STATUS_LABEL = { setup: "Vorbereitung", live: "Läuft", finished: "Beendet" } as const;
 
@@ -18,7 +19,7 @@ function ConnectionBadge() {
   const pending = queue.pending.length;
   if (admin && pending > 0) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 px-2.5 py-1 text-xs text-accent">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-ink">
         <span className="tabular">{pending}</span> ausstehend
       </span>
     );
@@ -26,17 +27,41 @@ function ConnectionBadge() {
   if (snapshot?.event.status === "finished") return null;
   if (live === "offline") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-muted">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-muted">
         <CloudOffIcon size={14} />
-        Offline{syncedAt ? ` · Stand ${timeLabel(syncedAt)}` : ""}
+        Offline{syncedAt ? ` · ${timeLabel(syncedAt)}` : ""}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-muted" title="Live verbunden">
-      <span className={cx("relative inline-flex size-1.5 rounded-full bg-text", live === "live" && "animate-pulse")} />
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-muted" title="Live verbunden">
+      <span className="relative flex size-2">
+        {live === "live" && <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#1baf7a] opacity-60" />}
+        <span className={cx("relative inline-flex size-2 rounded-full", live === "connecting" ? "bg-faint" : "bg-[#1baf7a]")} />
+      </span>
       {live === "live" ? "Live" : live === "polling" ? "Online" : "Verbinde…"}
     </span>
+  );
+}
+
+function MeButton() {
+  const { snapshot, meId } = useEvent();
+  const [open, setOpen] = useState(false);
+  if (!snapshot) return null;
+  const me = snapshot.players.find((p) => p.id === meId);
+  if (!me) return null;
+  const team = snapshot.teams.find((t) => t.id === me.team_id);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-label={`Du bist ${me.name}. Charakter wechseln`} className="rounded-full">
+        <Avatar name={me.name} color={team?.color} size={34} />
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Charakter wechseln">
+        <div className="-mx-5 max-h-[70dvh] overflow-y-auto">
+          <CharacterPicker compact onDone={() => setOpen(false)} />
+        </div>
+      </Sheet>
+    </>
   );
 }
 
@@ -48,19 +73,25 @@ function Header() {
   const idx = current ? bars.indexOf(current) : -1;
   return (
     <header
-      className="sticky top-0 z-30 border-b border-line/60 bg-bg/85 backdrop-blur-md"
+      className="sticky top-0 z-30 border-b border-line/70 bg-surface/90 backdrop-blur-md"
       style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
     >
-      <div className="mx-auto flex max-w-lg items-center justify-between gap-3 px-5 py-3">
-        <div className="min-w-0">
-          <p className="truncate font-display text-[15px] font-semibold">{event.name}</p>
-          <p className="truncate text-xs text-muted">
-            {event.status === "live" && current
-              ? `Loch ${idx + 1}/${bars.length} · ${current.name}`
-              : STATUS_LABEL[event.status]}
+      <div className="mx-auto flex max-w-lg items-center gap-3 px-5 py-2.5">
+        <Link
+          href="/?home=1"
+          aria-label="Startseite"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink"
+        >
+          <FlagIcon size={18} />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-display text-[16px] font-extrabold tracking-tight">{event.name}</p>
+          <p className="truncate text-xs font-medium text-muted">
+            {event.status === "live" && current ? `Loch ${idx + 1}/${bars.length} · ${current.name}` : STATUS_LABEL[event.status]}
           </p>
         </div>
         <ConnectionBadge />
+        <MeButton />
       </div>
     </header>
   );
@@ -74,13 +105,13 @@ function BottomNav() {
     { href: base, label: "Leaderboard", icon: TrophyIcon },
     { href: `${base}/scorecard`, label: "Scorecard", icon: GridIcon },
     { href: `${base}/route`, label: "Route", icon: RouteIcon },
-    { href: `${base}/info`, label: "Info", icon: InfoIcon },
+    { href: `${base}/strafen`, label: "Strafen", icon: WarningIcon },
     ...(admin ? [{ href: `${base}/admin`, label: "Admin", icon: ShieldIcon }] : []),
   ];
   return (
     <nav
       aria-label="Hauptnavigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-bg/90 backdrop-blur-md"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-surface/95 backdrop-blur-md"
       style={{ paddingBottom: "var(--safe-bottom)" }}
     >
       <ul className="mx-auto flex max-w-lg">
@@ -92,11 +123,13 @@ function BottomNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cx(
-                  "flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] transition-colors",
-                  active ? "text-accent" : "text-muted active:text-text",
+                  "flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors",
+                  active ? "text-text" : "text-faint active:text-muted",
                 )}
               >
-                <Icon size={22} />
+                <span className={cx("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-accent")}>
+                  <Icon size={21} />
+                </span>
                 {label}
               </Link>
             </li>
@@ -110,19 +143,19 @@ function BottomNav() {
 function CenterMessage({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col items-center justify-center gap-4 px-6 text-center">
-      <h1 className="font-display text-2xl font-semibold">{title}</h1>
+      <h1 className="font-display text-2xl font-extrabold">{title}</h1>
       {children}
     </main>
   );
 }
 
 export function EventShell({ children }: { children: ReactNode }) {
-  const { state, error, code, refresh } = useEvent();
+  const { state, error, code, refresh, snapshot, meId } = useEvent();
 
   if (state === "loading") {
     return (
       <main className="flex min-h-dvh items-center justify-center" aria-busy="true">
-        <span className="size-2 animate-pulse rounded-full bg-accent" />
+        <span className="size-3 animate-ping rounded-full bg-accent" />
         <span className="sr-only">Lädt…</span>
       </main>
     );
@@ -131,15 +164,15 @@ export function EventShell({ children }: { children: ReactNode }) {
     return (
       <CenterMessage title="Event nicht gefunden">
         <p className="text-muted">
-          Zum Code <span className="tabular text-text">{code}</span> gibt es kein Event.
+          Zum Code <span className="tabular font-bold text-text">{code}</span> gibt es kein Event.
         </p>
-        <Link href="/" className="text-accent underline-offset-4 hover:underline">
+        <Link href="/?home=1" className="font-semibold text-brand">
           Zur Startseite
         </Link>
       </CenterMessage>
     );
   }
-  if (state === "error") {
+  if (state === "error" || !snapshot) {
     return (
       <CenterMessage title="Keine Verbindung">
         <p className="text-muted">{error}</p>
@@ -150,13 +183,13 @@ export function EventShell({ children }: { children: ReactNode }) {
     );
   }
 
+  // Everyone picks their character once per device before entering.
+  if (!meId && snapshot.players.length > 0) return <CharacterPicker />;
+
   return (
     <>
       <Header />
-      <main
-        className="mx-auto w-full max-w-lg flex-1 px-5 pt-6"
-        style={{ paddingBottom: "calc(6rem + var(--safe-bottom))" }}
-      >
+      <main className="mx-auto w-full max-w-lg flex-1 px-5 pt-6" style={{ paddingBottom: "calc(6rem + var(--safe-bottom))" }}>
         {children}
       </main>
       <BottomNav />

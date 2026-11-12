@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { DEFAULT_HINTS, DEFAULT_PENALTIES, DEFAULT_RULES } from "@/lib/defaults";
+import { DEFAULT_PENALTIES } from "@/lib/defaults";
+import { ROSTER } from "@/lib/roster";
 import { serverEnv } from "@/lib/server/env";
 import { HttpError, assertDb, jsonOk, readJson, toErrorResponse } from "@/lib/server/http";
 import { getAdminDb } from "@/lib/server/supabase-admin";
@@ -8,11 +9,10 @@ import { generateAdminToken, generateJoinCode, hashToken } from "@/lib/server/to
 const createEventSchema = z.object({
   name: z.string().trim().min(1, "Name fehlt").max(80),
   event_date: z.iso.date(),
-  mode: z.enum(["teams", "solo", "both"]).default("both"),
   creationCode: z.string().max(200).optional(),
 });
 
-/** Creates an event and returns its admin token exactly once. Only the hash is stored. */
+/** Creates a team-mode event with the roster and penalty catalog; returns its admin token exactly once (only the hash is stored). */
 export async function POST(req: Request) {
   try {
     const parsed = createEventSchema.safeParse(await readJson(req));
@@ -32,10 +32,9 @@ export async function POST(req: Request) {
         .insert({
           name: input.name,
           event_date: input.event_date,
-          mode: input.mode,
+          mode: "teams",
+          allow_self_join: false,
           join_code: generateJoinCode(),
-          rules_text: DEFAULT_RULES,
-          hints_text: DEFAULT_HINTS,
         })
         .select("id, join_code")
         .single();
@@ -58,6 +57,9 @@ export async function POST(req: Request) {
       DEFAULT_PENALTIES.map((p, i) => ({ ...p, event_id: event.id, sort_order: i })),
     );
     assertDb(seedError);
+    // Preconfigured characters; everyone picks theirs on their own device.
+    const { error: rosterError } = await db.from("players").insert(ROSTER.map((r) => ({ event_id: event.id, name: r.name })));
+    assertDb(rosterError);
     await db.from("audit_log").insert({ event_id: event.id, action: "createEvent", entity: "event", entity_id: event.id, after: { name: input.name } });
 
     return jsonOk({ eventId: event.id, joinCode: event.join_code, token });

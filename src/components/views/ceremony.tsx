@@ -2,19 +2,20 @@
 
 import confetti from "canvas-confetti";
 import { motion } from "motion/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { computeAwards } from "@/lib/awards";
 import { formatEventDate } from "@/lib/format";
-import { formatScore, formatToPar } from "@/lib/standings";
+import { formatToPar } from "@/lib/standings";
 import { useEvent, useSnapshot } from "../event-provider";
 import { TrophyIcon } from "../icons";
-import { Avatar, Button, Card, SectionTitle, Segmented, cx, initials } from "../ui";
+import { teamHex } from "@/lib/teams";
+import { Avatar, Button, Card, SectionTitle, cx } from "../ui";
 
 interface Entry {
   id: string;
   name: string;
-  emoji?: string;
-  isTeam: boolean;
+  color: string;
+  members: string[];
   rank: number | null;
   toPar: number;
   total: number;
@@ -22,7 +23,7 @@ interface Entry {
 
 function fireConfetti() {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const colors = ["#e3a94c", "#f1d39b", "#ebe8e1"];
+  const colors = ["#c6f135", "#2a78d6", "#eb6834", "#e87ba4", "#eda100", "#1baf7a"];
   const base = { colors, disableForReducedMotion: true, zIndex: 70, ticks: 260, scalar: 0.9 };
   void confetti({ ...base, particleCount: 90, spread: 70, origin: { y: 0.35 } });
   setTimeout(() => void confetti({ ...base, particleCount: 50, angle: 60, spread: 55, origin: { x: 0, y: 0.6 } }), 250);
@@ -55,34 +56,22 @@ function Podium({ entries }: { entries: Entry[] }) {
           >
             {e ? (
               <>
-                {e.isTeam ? (
-                  <span
-                    className={cx(
-                      "tabular mb-2 flex items-center justify-center rounded-full border text-sm",
-                      first ? "size-16 border-accent text-accent" : "size-12 border-line-strong text-muted",
-                    )}
-                  >
-                    {initials(e.name)}
-                  </span>
-                ) : (
-                  <div className="mb-2">
-                    <Avatar name={e.name} emoji={e.emoji} size={first ? 64 : 48} highlight={first} />
-                  </div>
-                )}
-                <p className={cx("max-w-full truncate px-1 text-center text-sm", first && "font-semibold")}>{e.name}</p>
-                <p className={cx("tabular mb-2 text-lg font-semibold", first ? "text-accent" : "text-text")}>{formatToPar(e.toPar)}</p>
+                <div className="mb-2 flex -space-x-2">
+                  {e.members.slice(0, 4).map((m) => (
+                    <Avatar key={m} name={m} color={e.color} size={first ? 40 : 30} />
+                  ))}
+                </div>
+                <p className={cx("max-w-full truncate px-1 text-center font-display", first ? "text-lg font-black" : "text-sm font-bold")}>{e.name}</p>
+                <p className="tabular mb-2 text-lg font-black">{e.total} <span className="text-xs font-semibold text-muted">Schlucke</span></p>
               </>
             ) : (
               <p className="mb-2 text-sm text-faint">–</p>
             )}
             <div
-              className={cx(
-                "flex w-full items-start justify-center rounded-t-xl border border-b-0 pt-2",
-                height,
-                first ? "border-accent/50 bg-accent-soft" : "border-line bg-surface",
-              )}
+              className={cx("flex w-full items-start justify-center rounded-t-2xl pt-2", height)}
+              style={{ background: e ? teamHex(e.color) : "var(--color-line)" }}
             >
-              <span className={cx("tabular text-2xl font-semibold", first ? "text-accent" : "text-muted")}>{place}</span>
+              <span className="tabular text-3xl font-black text-white">{place}</span>
             </div>
           </motion.div>
         );
@@ -94,25 +83,19 @@ function Podium({ entries }: { entries: Entry[] }) {
 export function Ceremony() {
   const snap = useSnapshot();
   const { standings, admin } = useEvent();
-  const { event, teams } = snap;
-  const hasTeams = event.mode !== "solo" && teams.length > 0;
-  const [view, setView] = useState<"players" | "teams">(event.mode === "teams" ? "teams" : "players");
-  const active = hasTeams ? view : "players";
-
+  const { event } = snap;
   const entries: Entry[] = useMemo(
     () =>
-      active === "teams"
-        ? standings.teams.map((t) => ({ id: t.team.id, name: t.team.name, isTeam: true, rank: t.rank, toPar: t.toPar, total: t.total }))
-        : standings.players.map((p) => ({
-            id: p.player.id,
-            name: p.player.name,
-            emoji: p.player.emoji,
-            isTeam: false,
-            rank: p.rank,
-            toPar: p.toPar,
-            total: p.total,
-          })),
-    [active, standings],
+      standings.teams.map((t) => ({
+        id: t.team.id,
+        name: t.team.name,
+        color: t.team.color,
+        members: t.members.map((m) => m.player.name),
+        rank: t.rank,
+        toPar: t.toPar,
+        total: t.total,
+      })),
+    [standings],
   );
   const awards = useMemo(() => computeAwards(snap), [snap]);
   const celebrate = useCallback(() => fireConfetti(), []);
@@ -128,26 +111,12 @@ export function Ceremony() {
   return (
     <div>
       <header className="mb-8 text-center">
-        <TrophyIcon size={30} className="mx-auto mb-3 text-accent" />
+        <span className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-accent text-accent-ink"><TrophyIcon size={28} /></span>
         <p className="text-[13px] text-muted">{dateLabel}</p>
-        <h1 className="font-display text-[30px] font-semibold tracking-tight">Siegerehrung</h1>
+        <h1 className="font-display text-[36px] font-black tracking-tight">Siegerehrung</h1>
       </header>
 
-      {hasTeams && (
-        <div className="mx-auto mb-8 max-w-56">
-          <Segmented
-            label="Wertung"
-            value={active}
-            onChange={setView}
-            options={[
-              { value: "players", label: "Einzel" },
-              { value: "teams", label: "Teams" },
-            ]}
-          />
-        </div>
-      )}
-
-      <Podium key={active} entries={entries} />
+      <Podium entries={entries} />
 
       {rest.length > 0 && (
         <Card className="divide-y divide-line">
@@ -155,8 +124,8 @@ export function Ceremony() {
             <div key={e.id} className="flex min-h-12 items-center gap-3 px-4">
               <span className="tabular w-6 text-muted">{e.rank ?? "–"}</span>
               <span className="flex-1 truncate">{e.name}</span>
-              <span className="tabular text-xs text-muted">Σ {formatScore(e.total)}</span>
-              <span className="tabular w-12 text-right font-semibold">{e.rank === null ? "–" : formatToPar(e.toPar)}</span>
+              <span className="tabular text-xs text-muted">{formatToPar(e.toPar)} Par</span>
+              <span className="tabular w-12 text-right font-black">{e.total}</span>
             </div>
           ))}
         </Card>
@@ -169,7 +138,7 @@ export function Ceremony() {
             {awards.map((a) => (
               <Card key={a.key} className="p-4">
                 <p className="text-xs text-muted">{a.title}</p>
-                <p className="tabular mt-1 text-lg font-semibold text-accent">{a.value}</p>
+                <p className="tabular mt-1 text-[22px] font-black">{a.value}</p>
                 {a.names.length > 0 && <p className="mt-0.5 truncate text-sm">{a.names.join(", ")}</p>}
                 {a.detail && <p className="mt-0.5 text-xs text-faint">{a.detail}</p>}
               </Card>

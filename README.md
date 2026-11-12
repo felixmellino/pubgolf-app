@@ -3,7 +3,7 @@
 Mobile-first Web-App (installierbare PWA) für unseren jährlichen Pubgolf-Abend.
 
 - **Ein Admin** verwaltet das Event (Bars, Teams, Spieler, Strafen), trägt als Einziger alle Scores ein und korrigiert sie.
-- **Alle anderen** treten per Link, QR-Code oder Beitritts-Code bei und sehen live Leaderboard, Scorecard, Route und Infos – rein lesend.
+- **Alle anderen** öffnen den Link/QR-Code, wählen einmalig ihren Charakter („Wer bist du?“) und sehen live Leaderboard, Scorecard, Route und Strafen – rein lesend.
 - Admin-Zugang ohne Accounts: Beim Erstellen eines Events wird ein zufälliger Admin-Token erzeugt und einmalig als Admin-Link angezeigt. In der Datenbank liegt nur dessen Hash. Jeder Schreibzugriff wird serverseitig geprüft.
 
 **Stack:** Next.js 16 (App Router, TypeScript), Tailwind CSS 4, Motion, Supabase (Postgres + Realtime). Läuft auf Vercel oder jedem Node-/Docker-Host.
@@ -16,12 +16,12 @@ Anforderungen, Annahmen und Scoring-Regeln: [SPEC.md](SPEC.md).
 
 | Bereich | Was es kann |
 | --- | --- |
-| Event & Beitritt | Event mit Name, Datum, Modus (Teams/Einzel/beides). Beitritt per Code, Link oder QR. Teilnehmer wählen Name + Emoji oder sich selbst aus der Liste. |
-| Teams | Admin legt Teams an, weist Spieler zu oder lost zufällig aus. Teams werden über Initialen unterschieden, nicht über Farben. |
+| Event & Beitritt | Event mit Name und Datum, gespielt wird im Team-Modus. Vorkonfigurierte Spieler (`src/lib/roster.ts`); jedes Gerät wählt einmalig seinen Charakter. |
+| Teams | Admin legt Teams an und wählt dabei Farbe und Spieler direkt aus (oder verteilt zufällig). |
 | Route | Geordnete Bars mit Adresse/Maps-Link, Par, Drink-Vorgabe, Notiz. Admin setzt die aktuelle Bar – alle sehen live „Jetzt“ und „Als Nächstes“. |
 | Scorecard | Admin trägt pro Bar große +/−-Stepper ein; Strafen/Boni pro Spieler oder Team mit Notiz und Zeitstempel. Alle sehen die Scorekarte als Raster. |
-| Leaderboard | Einzel/Teams, live, animierte Platzwechsel, Führende hervorgehoben, Differenz zum Par. |
-| Info | Regeln, Strafenkatalog, Route, Hinweise (Alkoholfrei, Heimweg), Notfallnummer mit Anruf-Button. |
+| Leaderboard | Führungs-Karte, Schlucke pro Team als Balken, Verlaufs-Chart pro Loch, Teamkarten mit den Schlucken jedes Spielers – live und animiert. |
+| Strafen | Strafenkatalog (Standard: verschüttet +1, hingefallen +2, gekotzt +5), Strafenkönig, Live-Ticker. |
 | Abschluss | Siegerehrung mit Podium, Konfetti und Statistik. Danach schreibgeschütztes Archiv (Admin kann wieder öffnen). |
 | Offline | Zuschauer sehen den letzten Stand weiter. Admin-Eingaben landen in einer lokalen Warteschlange und werden automatisch nachgesendet („ausstehend“ → „synchronisiert“). |
 | Audit-Log | Jede Admin-Änderung mit Vorher/Nachher und Zeitstempel. |
@@ -31,10 +31,9 @@ Anforderungen, Annahmen und Scoring-Regeln: [SPEC.md](SPEC.md).
 - Der Browser bekommt nur den **Anon-Key**. Die Datenbank erlaubt diesem Client per Row Level Security ausschließlich `SELECT`; `INSERT/UPDATE/DELETE` sind zusätzlich per `REVOKE` entzogen.
 - Admin-Token-Hashes liegen in `event_secrets` – einer Tabelle ohne jede Policy, für Clients unsichtbar.
 - Alle Schreibzugriffe laufen über `POST /api/events/:id/admin`. Der Handler prüft den Token (SHA-256, `timingSafeEqual`) **bevor** er die Eingabe liest, und schreibt dann mit dem Service-Role-Key, der nur auf dem Server existiert.
-- Einzige Ausnahme: `POST /api/events/:id/join` darf einen neuen Spieler (Name + Emoji) anlegen – sonst nichts (siehe SPEC A3; abschaltbar).
 - Der Admin-Link wird nach dem Öffnen sofort aus der Adresszeile entfernt, nie vom Service Worker gecacht und mit `Referrer-Policy: no-referrer` ausgeliefert.
 
-**Nachweis:** `npm test` (71 Tests) führt u. a. die echten Migrationen in einem In-Process-Postgres (PGlite) aus und versucht als `anon`/`authenticated` auf jeder Tabelle zu schreiben – alles wird abgelehnt. Die API-Tests prüfen, dass Requests ohne, mit falschem oder fremdem Token mit 401/403 enden und die Datenbank nicht berühren.
+**Nachweis:** `npm test` führt u. a. die echten Migrationen in einem In-Process-Postgres (PGlite) aus und versucht als `anon`/`authenticated` auf jeder Tabelle zu schreiben – alles wird abgelehnt. Die API-Tests prüfen, dass Requests ohne, mit falschem oder fremdem Token mit 401/403 enden und die Datenbank nicht berühren.
 
 ---
 
@@ -166,8 +165,7 @@ Für PWA-Installation und Kamera-QR-Scan muss die App über **HTTPS** erreichbar
 ```
 src/app/                    Seiten (App Router) und API-Routen
   api/events/…/admin        einziger Schreib-Endpunkt (Admin-Token)
-  api/events/…/join         Selbst-Beitritt (nur neuer Spieler)
-  e/[code]/…                Event: Leaderboard, Scorecard, Route, Info, Admin
+  e/[code]/…                Event: Leaderboard, Scorecard, Route, Strafen, Admin
 src/components/             UI (views/, admin/, ui.tsx, event-provider.tsx)
 src/lib/server/             nur Server: Auth, Token, Aktionen, Service-Client
 src/lib/                    Scoring, Statistik, Offline-Queue, Typen

@@ -25,7 +25,7 @@ export interface PlayerStanding {
 export interface TeamStanding {
   team: TeamRow;
   members: PlayerStanding[];
-  /** Average member total plus team penalties/bonuses (SPEC A4). */
+  /** Total sips of all members plus team penalties/bonuses (SPEC A4). */
   total: number;
   toPar: number;
   teamAdjustment: number;
@@ -67,8 +67,6 @@ function rank<T extends Rankable>(items: T[], name: (t: T) => string, ranked: (t
   });
   return items;
 }
-
-const round1 = (n: number) => Math.round(n * 10) / 10;
 
 export function computeStandings(
   snap: Pick<EventSnapshot, "players" | "teams" | "bars" | "scores" | "penaltyLog">,
@@ -123,15 +121,12 @@ export function computeStandings(
   const teams: TeamStanding[] = snap.teams.map((team) => {
     const members = players.filter((p) => p.player.team_id === team.id);
     const adj = teamAdjustments.get(team.id) ?? 0;
-    const n = members.length || 1;
-    const avgTotal = members.reduce((s, m) => s + m.total, 0) / n;
-    const avgToPar = members.reduce((s, m) => s + m.toPar, 0) / n;
     return {
       team,
       members,
       teamAdjustment: adj,
-      total: round1(avgTotal + adj),
-      toPar: round1(avgToPar + adj),
+      total: members.reduce((s, m) => s + m.total, 0) + adj,
+      toPar: members.reduce((s, m) => s + m.toPar, 0) + adj,
       holesPlayed: Math.max(0, ...members.map((m) => m.holesPlayed)),
       rank: null,
     };

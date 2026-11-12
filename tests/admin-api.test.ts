@@ -10,7 +10,6 @@ const fake = { db: new FakeDb() };
 vi.mock("@/lib/server/supabase-admin", () => ({ getAdminDb: () => fake.db.client }));
 
 const { POST: adminPOST } = await import("@/app/api/events/[eventId]/admin/route");
-const { POST: joinPOST } = await import("@/app/api/events/[eventId]/join/route");
 const { POST: sessionPOST } = await import("@/app/api/admin/session/route");
 
 const EVENT_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -125,40 +124,43 @@ describe("admin write endpoint", () => {
   });
 });
 
-describe("participant join endpoint", () => {
-  function join(eventId: string, body: unknown) {
-    const req = new Request(`http://test/api/events/${eventId}/join`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    return joinPOST(req, { params: Promise.resolve({ eventId }) });
-  }
+describe("teams", () => {
+  const auth = () => ({ authorization: `Bearer ${tokenA}` });
+  const P2 = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 
-  it("ignores smuggled score fields and only ever creates a player", async () => {
-    const res = await join(EVENT_A, { name: "Sam", ...setScore, team_id: "x", event_id: EVENT_B });
+  it("creates a team with selected players and the next free color", async () => {
+    fake.db.tables.players.push({ id: P2, event_id: EVENT_A, name: "Ben", team_id: null });
+    fake.db.tables.teams = [{ id: "t-old", event_id: EVENT_A, name: "Alt", color: "blue" }];
+    const res = await call(EVENT_A, { action: "createTeam", name: "Birdies", playerIds: [PLAYER, P2] }, auth());
     expect(res.status).toBe(200);
-    expect(fake.db.writes.map((w) => w.table).sort()).toEqual(["audit_log", "players"]);
-    expect(fake.db.tables.scores).toEqual([]);
-    const sam = fake.db.tables.players.find((p) => p.name === "Sam");
-    expect(sam).toMatchObject({ event_id: EVENT_A, emoji: "" });
-    expect(sam).not.toHaveProperty("team_id");
+    const created = fake.db.tables.teams.find((t) => t.name === "Birdies")!;
+    expect(created.color).toBe("orange");
+    expect(fake.db.tables.players.map((p) => p.team_id)).toEqual([created.id, created.id]);
   });
 
-  it("writes nothing when the name already exists", async () => {
-    const res = await join(EVENT_A, { name: "alex" });
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ data: { created: false, player: { id: PLAYER } } });
-    expect(fake.db.writes).toEqual([]);
+  it("moves players between teams and removes unlisted members", async () => {
+    fake.db.tables.players.push({ id: P2, event_id: EVENT_A, name: "Ben", team_id: "t1" });
+    fake.db.tables.players[0].team_id = "t1";
+    fake.db.tables.teams = [{ id: "t1", event_id: EVENT_A, name: "A", color: "blue" }, { id: "t2", event_id: EVENT_A, name: "B", color: "orange" }];
+    const res = await call(EVENT_A, { action: "updateTeam", teamId: "t2".padEnd(8, "0") }, auth());
+    expect(res.status).toBe(400); // not a uuid
+    fake.db.tables.teams[1].id = "22222222-2222-4222-8222-222222222222";
+    const ok = await call(EVENT_A, { action: "updateTeam", teamId: "22222222-2222-4222-8222-222222222222", playerIds: [P2] }, auth());
+    expect(ok.status).toBe(200);
+    expect(fake.db.tables.players.find((p) => p.id === P2)!.team_id).toBe("22222222-2222-4222-8222-222222222222");
+    expect(fake.db.tables.players.find((p) => p.id === PLAYER)!.team_id).toBe("t1");
   });
 
-  it("refuses when self-join is disabled or the event is finished", async () => {
-    fake.db.tables.events[0].allow_self_join = false;
-    expect((await join(EVENT_A, { name: "Neu" })).status).toBe(403);
-    fake.db.tables.events[0].allow_self_join = true;
-    fake.db.tables.events[0].status = "finished";
-    expect((await join(EVENT_A, { name: "Neu" })).status).toBe(409);
-    expect(fake.db.writes).toEqual([]);
+  it("rejects players from another event", async () => {
+    const res = await call(EVENT_B, { action: "createTeam", name: "X", playerIds: [PLAYER] }, { authorization: `Bearer ${tokenB}` });
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("participants", () => {
+  it("have no write endpoint at all (self-join was removed)", async () => {
+    const { existsSync } = await import("node:fs");
+    expect(existsSync("src/app/api/events/[eventId]/join")).toBe(false);
   });
 });
 

@@ -38,14 +38,10 @@ export function adminRequest<T = unknown>(eventId: string, token: string, action
   return postJson<T>(`/api/events/${eventId}/admin`, action, token);
 }
 
-export function createEvent(input: { name: string; event_date: string; mode: string; creationCode?: string }) {
+export function createEvent(input: { name: string; event_date: string; creationCode?: string }) {
   return postJson<{ eventId: string; joinCode: string; token: string }>("/api/events", input);
 }
 
 export function resolveAdminToken(token: string) {
   return postJson<{ eventId: string; joinCode: string; name: string }>("/api/admin/session", { token });
-}
-
-export function joinEvent(eventId: string, input: { name: string; emoji: string }) {
-  return postJson<{ player: { id: string; name: string }; created: boolean }>(`/api/events/${eventId}/join`, input);
 }

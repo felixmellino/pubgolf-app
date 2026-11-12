@@ -4,7 +4,7 @@
 import type { EventSnapshot } from "./types";
 
 const ADMIN_KEY = "pubgolf.admin.v1"; // { [eventId]: AdminSession }
-const ME_KEY = "pubgolf.me.v1"; // { [eventId]: playerId }
+const CHARACTER_KEY = "pubgolf.character.v1"; // chosen character name, per device
 const LAST_EVENT_KEY = "pubgolf.lastEvent.v1"; // join code
 const SNAPSHOT_PREFIX = "pubgolf.snapshot.v1."; // + join code
 
@@ -51,15 +51,20 @@ export function removeAdminSession(eventId: string): void {
   write(ADMIN_KEY, all);
 }
 
-export function getMe(eventId: string): string | null {
-  return read<Record<string, string>>(ME_KEY, {})[eventId] ?? null;
+/** The character (player name) chosen on this device. Kept across events. */
+export function getCharacter(): string | null {
+  return read<string | null>(CHARACTER_KEY, null);
 }
 
-export function setMe(eventId: string, playerId: string | null): void {
-  const all = read<Record<string, string>>(ME_KEY, {});
-  if (playerId) all[eventId] = playerId;
-  else delete all[eventId];
-  write(ME_KEY, all);
+export function setCharacter(name: string | null): void {
+  if (name) write(CHARACTER_KEY, name);
+  else {
+    try {
+      window.localStorage.removeItem(CHARACTER_KEY);
+    } catch {
+      // ignore
+    }
+  }
 }
 
 export function getLastEvent(): string | null {

@@ -114,7 +114,7 @@ export function BarsSection() {
             const current = bar.id === event.current_bar_id;
             return (
               <div key={bar.id} className={cx("flex items-center gap-1 py-1 pl-4", current && "bg-accent-soft")}>
-                <span className={cx("tabular w-6 text-sm", current ? "text-accent" : "text-faint")}>{i + 1}</span>
+                <span className={cx("tabular w-6 text-sm", current ? "font-black text-text" : "text-faint")}>{i + 1}</span>
                 <button type="button" onClick={() => setEdit(bar)} className="min-h-12 min-w-0 flex-1 text-left">
                   <span className="flex items-center gap-2">
                     <span className="truncate">{bar.name}</span>
@@ -128,7 +128,7 @@ export function BarsSection() {
                 <IconButton
                   label={current ? "Aktuelle Bar" : "Als aktuelle Bar setzen"}
                   onClick={() => submit({ action: "setCurrentBar", barId: bar.id })}
-                  className={current ? "text-accent" : undefined}
+                  className={current ? "bg-accent text-accent-ink" : undefined}
                   aria-pressed={current}
                 >
                   <PinIcon size={20} />

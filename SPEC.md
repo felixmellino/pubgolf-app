@@ -11,7 +11,7 @@ Mobile-first PWA für einen Pubgolf-Abend. Genau ein Admin pro Event verwaltet a
 | Rolle | Kann | Wie |
 | --- | --- | --- |
 | Admin | Event, Bars, Teams, Spieler, Strafenkatalog, Scores, Strafen/Boni, Status | Admin-Token im `Authorization: Bearer`-Header an `POST /api/events/:id/admin` |
-| Teilnehmer | Lesen, Realtime-Abo, sich selbst als Spieler eintragen (siehe A3) | Supabase anon key, RLS = nur `SELECT` |
+| Teilnehmer | Lesen, Realtime-Abo, eigenen Charakter auf dem Gerät wählen (lokal, kein Schreibzugriff) | Supabase anon key, RLS = nur `SELECT` |
 
 - Admin-Token: 32 zufällige Bytes (`crypto.randomBytes`), base64url. Gespeichert wird nur `sha256(token)` in `event_secrets` – eine Tabelle ohne jede RLS-Policy, also für anon/authenticated unsichtbar.
 - Prüfung: Hash des gesendeten Tokens wird mit `crypto.timingSafeEqual` gegen den gespeicherten Hash des Events verglichen.
@@ -35,9 +35,9 @@ Mobile-first PWA für einen Pubgolf-Abend. Genau ein Admin pro Event verwaltet a
 
 - **A1 Push & Branches:** GitHub CLI ist nicht installiert; der Nutzer pusht selbst (GitHub Desktop). Claude committet nach jeder Phase direkt auf `main`, Feature-Branches/PRs entfallen.
 - **A2 Event-Erstellung:** Jeder mit der URL kann ein Event anlegen (betrifft nur das neue Event). Optional schränkt `EVENT_CREATION_CODE` das ein.
-- **A3 Beitritt:** „Teilnehmer geben Namen ein“ widerspricht formal „können keinerlei Daten ändern“. Lösung: Ein eng begrenzter Endpunkt `POST /api/events/:id/join` darf ausschließlich einen neuen Spieler (Name + Emoji) anlegen – nur solange das Event nicht beendet ist und der Admin Self-Join erlaubt (Standard: an). Gibt es den Namen schon, wird kein Datensatz geschrieben, sondern dieser Spieler lokal als „Ich“ gemerkt. Scores, Teams, Strafen usw. bleiben ausschließlich Admin-Sache. Der Admin kann Spieler umbenennen/löschen und Self-Join abschalten.
-- **A4 Teams:** Team-Score = Durchschnitt der Mitglieder (zum Par und Gesamt, eine Nachkommastelle) + Team-Strafen/-Boni. So bleiben unterschiedlich große Teams vergleichbar.
-- **A5 Modus:** `teams` / `solo` / `both`. Bei `solo` werden Team-Ansichten ausgeblendet, bei `teams` startet das Leaderboard auf Teams, Einzel bleibt per Umschalter sichtbar.
+- **A3 Beitritt (alt, ersetzt durch A15):** „Teilnehmer geben Namen ein“ widerspricht formal „können keinerlei Daten ändern“. Lösung: Ein eng begrenzter Endpunkt `POST /api/events/:id/join` darf ausschließlich einen neuen Spieler (Name + Emoji) anlegen – nur solange das Event nicht beendet ist und der Admin Self-Join erlaubt (Standard: an). Gibt es den Namen schon, wird kein Datensatz geschrieben, sondern dieser Spieler lokal als „Ich“ gemerkt. Scores, Teams, Strafen usw. bleiben ausschließlich Admin-Sache. Der Admin kann Spieler umbenennen/löschen und Self-Join abschalten.
+- **A4 Teams:** Team-Score = Summe aller Schlucke der Mitglieder + Strafen. Rangfolge nach Schlucken zum Par (Summe), damit Zwischenstände fair bleiben, auch wenn ein Team an der aktuellen Bar schon eingetragen ist und ein anderes noch nicht. Am Ende entspricht das der Rangfolge nach Schlucken, sofern die Teams gleich groß sind. Bei ungleicher Größe warnt der Admin-Bereich.
+- **A5 Modus:** Es wird ausschließlich im Team-Modus gespielt. Die Spalte `events.mode` bleibt aus Kompatibilität bestehen und ist immer `teams`.
 - **A6 Abschluss:** Ein beendetes Event ist schreibgeschützt (Archiv). Einzige erlaubte Admin-Aktion ist „Event wieder öffnen“, um Fehler zu korrigieren.
 - **A7 Offline-Queue:** Gepuffert werden die Feld-Aktionen des Admins (Score setzen, Strafe/Bonus vergeben/löschen, aktuelle Bar setzen). Score-Setzen ist idempotent, Strafen bekommen eine client-seitige UUID (Insert ist idempotent). Verwaltungsaktionen (Bars anlegen etc.) brauchen Verbindung.
 - **A8 Realtime:** Jede Änderung löst beim Client ein Neuladen des (kleinen) Event-Snapshots aus, statt einzelne Diffs anzuwenden. Robust und für < 50 Spieler schnell genug.
@@ -46,6 +46,10 @@ Mobile-first PWA für einen Pubgolf-Abend. Genau ein Admin pro Event verwaltet a
 - **A12 Realtime-Fallback:** Ist die Realtime-Verbindung nicht aufgebaut, pollt der Client alle 5 s (sonst alle 30 s als Sicherheitsnetz). So bleibt „innerhalb weniger Sekunden“ auch ohne WebSocket erfüllt.
 - **A13 Lokaler Mock:** `scripts/mock-supabase.mjs` ersetzt Supabase für lokales Durchklicken (PGlite + echte Migrationen). Kein Auth/RLS, kein Realtime – nur Entwicklung.
 - **A14 Optimistische Anzeige:** Admin-Eingaben erscheinen sofort (lokal überlagert) und werden durch den Server-Stand ersetzt, sobald ein danach geladener Snapshot eintrifft.
+- **A15 Charaktere:** Jedes neue Event startet mit den vorkonfigurierten Spielern aus `src/lib/roster.ts` (Felix, Kreuzer, Alanei, Ben, Peter, Konip, Philipp, Ninjan, Louis). Beim ersten Öffnen wählt jede Person einmalig „Wer bist du?“; gespeichert wird der Name im localStorage des Geräts und gilt auch für spätere Events. Teilnehmer haben damit **keinen einzigen Schreib-Endpunkt** mehr (Self-Join entfernt). Der Admin kann weitere Spieler anlegen. Fotos kommen später über `image` in `roster.ts`.
+- **A16 Teams anlegen:** Beim Anlegen/Bearbeiten eines Teams wählt der Admin Farbe und Spieler direkt aus. Ein Spieler kann nur in einem Team sein; wird er gewählt, wechselt er aus seinem alten Team.
+- **A17 Strafen:** Standardkatalog: Drink verschüttet +1, Hingefallen +2, Gekotzt +5. Weitere legt der Admin jederzeit an. Der Info-Tab (Regeln, Hinweise, Notfallnummer) ist entfallen und durch den Strafen-Tab ersetzt (Katalog, Strafenkönig, Ticker). Die alten Spalten bleiben ungenutzt in der Datenbank.
+- **A18 Design:** Hell (weiß/hellgrau), Ink-Typografie, eine Signaturfarbe (Lime) für Aktionen, sechs Teamfarben in fester Reihenfolge (mit dem Dataviz-Validator auf Farbfehlsichtigkeit geprüft). Farbe steht nie allein: Teamnamen bzw. Initialen sind immer sichtbar.
 - **A11 Rate-Limiting:** Keins. Admin-Tokens haben 256 Bit Entropie, Brute-Force ist ausgeschlossen. Self-Join ist begrenzt (Namenslänge, max. 100 Spieler pro Event).
 
 ## Phasen

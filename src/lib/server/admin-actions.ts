@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { TEAM_COLORS, nextTeamColor } from "@/lib/teams";
 import type { BarRow, EventRow, PenaltyTypeRow } from "@/lib/types";
 import { HttpError, assertDb } from "./http";
 
@@ -17,6 +18,8 @@ const mapsUrl = z
   .max(500)
   .refine((v) => v === "" || /^https?:\/\//i.test(v), "Link muss mit http(s):// beginnen");
 const emoji = z.string().trim().max(8);
+const teamColor = z.enum(TEAM_COLORS);
+const playerIds = z.array(id).max(100);
 const strokes = z.number().int().min(1).max(20);
 const penaltyStrokes = z
   .number()
@@ -39,17 +42,19 @@ export const adminActionSchema = z.discriminatedUnion("action", [
     action: z.literal("updateEvent"),
     name: name(80).optional(),
     event_date: z.iso.date().optional(),
-    mode: z.enum(["teams", "solo", "both"]).optional(),
-    allow_self_join: z.boolean().optional(),
-    rules_text: text(4000).optional(),
-    hints_text: text(4000).optional(),
-    emergency_number: text(40).optional(),
   }),
   z.object({ action: z.literal("setStatus"), status: z.enum(["setup", "live", "finished"]) }),
   z.object({ action: z.literal("setCurrentBar"), barId: id.nullable() }),
 
-  z.object({ action: z.literal("createTeam"), name: name(40) }),
-  z.object({ action: z.literal("updateTeam"), teamId: id, name: name(40) }),
+  z.object({ action: z.literal("createTeam"), name: name(40), color: teamColor.optional(), playerIds: playerIds.optional() }),
+  z.object({
+    action: z.literal("updateTeam"),
+    teamId: id,
+    name: name(40).optional(),
+    color: teamColor.optional(),
+    /** Full member list: listed players join this team (leaving their old one), others leave it. */
+    playerIds: playerIds.optional(),
+  }),
   z.object({ action: z.literal("deleteTeam"), teamId: id }),
   z.object({ action: z.literal("drawTeams") }),
 
@@ -181,6 +186,22 @@ function pick<T extends object>(obj: T, keys: (keyof T)[]): Partial<T> {
   return out;
 }
 
+/** Makes `ids` exactly the members of `teamId`. All ids must belong to the event. */
+async function setTeamMembers(db: Db, eventId: string, teamId: string, ids: string[]): Promise<void> {
+  const { data, error } = await db.from("players").select("id, team_id").eq("event_id", eventId);
+  assertDb(error);
+  const players = (data ?? []) as { id: string; team_id: string | null }[];
+  const known = new Set(players.map((p) => p.id));
+  if (ids.some((pid) => !known.has(pid))) throw new HttpError(404, "Spieler nicht gefunden");
+  const wanted = new Set(ids);
+  for (const p of players) {
+    const target = wanted.has(p.id) ? teamId : p.team_id === teamId ? null : p.team_id;
+    if (target === p.team_id) continue;
+    const { error: e } = await db.from("players").update({ team_id: target }).eq("id", p.id).eq("event_id", eventId);
+    assertDb(e);
+  }
+}
+
 function shuffle<T>(items: T[]): T[] {
   const a = [...items];
   for (let i = a.length - 1; i > 0; i--) {
@@ -200,7 +221,7 @@ export async function executeAdminAction(db: Db, eventId: string, a: AdminAction
 
   switch (a.action) {
     case "updateEvent": {
-      const patch = pick(a, ["name", "event_date", "mode", "allow_self_join", "rules_text", "hints_text", "emergency_number"]);
+      const patch = pick(a, ["name", "event_date"]);
       if (Object.keys(patch).length === 0) return null;
       const { error } = await db.from("events").update(patch).eq("id", eventId);
       assertDb(error);
@@ -230,22 +251,29 @@ export async function executeAdminAction(db: Db, eventId: string, a: AdminAction
     }
 
     case "createTeam": {
-      const { count } = await db.from("teams").select("id", { count: "exact", head: true }).eq("event_id", eventId);
+      const { data: existing, error: e1 } = await db.from("teams").select("color").eq("event_id", eventId);
+      assertDb(e1);
+      const used = (existing ?? []).map((t) => t.color as string);
       const { data, error } = await db
         .from("teams")
-        .insert({ event_id: eventId, name: a.name, sort_order: count ?? 0 })
+        .insert({ event_id: eventId, name: a.name, color: a.color ?? nextTeamColor(used), sort_order: used.length })
         .select()
         .single();
       assertDb(error);
-      await audit(db, eventId, a.action, "team", data.id, null, data);
+      if (a.playerIds) await setTeamMembers(db, eventId, data.id, a.playerIds);
+      await audit(db, eventId, a.action, "team", data.id, null, { ...data, playerIds: a.playerIds ?? [] });
       return data;
     }
 
     case "updateTeam": {
       const before = await loadOwned(db, "teams", eventId, a.teamId);
-      const { error } = await db.from("teams").update({ name: a.name }).eq("id", a.teamId).eq("event_id", eventId);
-      assertDb(error);
-      await audit(db, eventId, a.action, "team", a.teamId, before, { name: a.name });
+      const patch = pick(a, ["name", "color"]);
+      if (Object.keys(patch).length > 0) {
+        const { error } = await db.from("teams").update(patch).eq("id", a.teamId).eq("event_id", eventId);
+        assertDb(error);
+      }
+      if (a.playerIds) await setTeamMembers(db, eventId, a.teamId, a.playerIds);
+      await audit(db, eventId, a.action, "team", a.teamId, before, { ...patch, ...(a.playerIds ? { playerIds: a.playerIds } : {}) });
       return null;
     }
 

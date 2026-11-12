@@ -27,9 +27,9 @@ import {
   cacheSnapshot,
   getAdminSessionByCode,
   getCachedSnapshot,
-  getMe,
+  getCharacter,
+  setCharacter,
   setLastEvent,
-  setMe as storeMe,
   type AdminSession,
 } from "@/lib/storage";
 import { getBrowserDb } from "@/lib/supabase-browser";
@@ -158,12 +158,18 @@ export function EventProvider({ code, children }: { code: string; children: Reac
   }, [code, load]);
 
   const eventId = baseSnapshot?.event.id ?? null;
-  const meId = useMemo(
-    () => (isClient && eventId ? getMe(eventId) : null),
+  // "Me" = the player whose name matches the character chosen on this device.
+  const character = useMemo(
+    () => (isClient ? getCharacter() : null),
     // meVersion re-reads storage after setMe().
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isClient, eventId, meVersion],
+    [isClient, meVersion],
   );
+  const meId = useMemo(() => {
+    if (!character || !baseSnapshot) return null;
+    const key = character.trim().toLowerCase();
+    return baseSnapshot.players.find((p) => p.name.trim().toLowerCase() === key)?.id ?? null;
+  }, [character, baseSnapshot]);
   // Only trust a stored admin session if it belongs to the event actually loaded.
   const admin = storedAdmin && (!baseSnapshot || storedAdmin.eventId === baseSnapshot.event.id) ? storedAdmin : null;
   const adminEventId = admin?.eventId ?? null;
@@ -298,11 +304,11 @@ export function EventProvider({ code, children }: { code: string; children: Reac
 
   const setMe = useCallback(
     (playerId: string | null) => {
-      if (!eventId) return;
-      storeMe(eventId, playerId);
+      const name = playerId ? baseSnapshot?.players.find((p) => p.id === playerId)?.name ?? null : null;
+      setCharacter(name);
       setMeVersion((v) => v + 1);
     },
-    [eventId],
+    [baseSnapshot],
   );
 
   const standings = useMemo(() => (snapshot ? computeStandings(snapshot) : EMPTY_STANDINGS), [snapshot]);
