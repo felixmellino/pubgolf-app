@@ -84,7 +84,7 @@ describe("formatting", () => {
     expect(formatToPar(3)).toBe("+3");
     expect(formatToPar(-1)).toBe("−1");
     expect(formatToPar(0)).toBe("±0");
-    expect(formatToPar(1.5)).toBe("+1,5");
+    expect(formatToPar(1.5)).toBe("+1.5");
   });
 
   it("names hole results", () => {

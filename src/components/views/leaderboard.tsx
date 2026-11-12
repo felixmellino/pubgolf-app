@@ -30,8 +30,8 @@ function LeaderHero({ teams }: { teams: TeamStanding[] }) {
       <Card className="overflow-hidden">
         <div className="h-2 bg-accent" />
         <div className="p-5">
-          <p className="text-[13px] font-semibold text-muted">Noch kein Schluck gezählt</p>
-          <p className="mt-1 font-display text-[26px] font-extrabold leading-tight tracking-tight">Gleich geht’s los 🍻</p>
+          <p className="text-[13px] font-semibold text-muted">No sips counted yet</p>
+          <p className="mt-1 font-display text-[26px] font-extrabold leading-tight tracking-tight">Almost time to start 🍻</p>
         </div>
       </Card>
     );
@@ -50,7 +50,7 @@ function LeaderHero({ teams }: { teams: TeamStanding[] }) {
         <div className="relative p-5 pl-6">
           <div className="flex items-center gap-2 text-[13px] font-bold">
             <CrownIcon size={18} className="text-[#d99a00]" />
-            {coLeaders.length > 1 ? "Gleichstand an der Spitze" : "Führt"}
+            {coLeaders.length > 1 ? "Tied for the lead" : "Leading"}
           </div>
           <p className="mt-1 truncate font-display text-[30px] font-black leading-tight tracking-tight">
             {coLeaders.map((t) => t.team.name).join(" & ")}
@@ -58,16 +58,16 @@ function LeaderHero({ teams }: { teams: TeamStanding[] }) {
           <div className="mt-3 flex items-end gap-6">
             <div>
               <p className="tabular text-[56px] font-black leading-[0.9]">{leader.total}</p>
-              <p className="mt-1 text-xs font-semibold text-muted">Schlucke</p>
+              <p className="mt-1 text-xs font-semibold text-muted">sips</p>
             </div>
             <div className="pb-1">
               <p className="tabular text-[22px] font-extrabold leading-none">{formatToPar(leader.toPar)}</p>
-              <p className="mt-1 text-xs font-semibold text-muted">zum Par</p>
+              <p className="mt-1 text-xs font-semibold text-muted">to par</p>
             </div>
             {runnerUp && coLeaders.length === 1 && (
               <div className="pb-1">
                 <p className="tabular text-[22px] font-extrabold leading-none">{lead}</p>
-                <p className="mt-1 text-xs font-semibold text-muted">Vorsprung</p>
+                <p className="mt-1 text-xs font-semibold text-muted">lead</p>
               </div>
             )}
           </div>
@@ -100,11 +100,11 @@ function NowNext() {
           {current ? idx + 1 : "–"}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-muted">{current ? "Jetzt" : "Start"}</p>
-          <p className="truncate font-display text-[17px] font-extrabold tracking-tight">{current?.name ?? "Noch nicht gestartet"}</p>
+          <p className="text-xs font-semibold text-muted">{current ? "Now" : "Start"}</p>
+          <p className="truncate font-display text-[17px] font-extrabold tracking-tight">{current?.name ?? "Not started yet"}</p>
           <p className="truncate text-xs text-muted">
             {current ? `Par ${current.par}${current.drink ? ` · ${current.drink}` : ""}` : ""}
-            {next ? `${current ? " · " : ""}Danach: ${next.name}` : current ? " · Letzte Bar" : ""}
+            {next ? `${current ? " · " : ""}Then: ${next.name}` : current ? " · Last bar" : ""}
           </p>
         </div>
         <ChevronRightIcon size={20} className="text-faint" />
@@ -150,7 +150,7 @@ function SipsBars({ teams }: { teams: TeamStanding[] }) {
           );
         })}
       </ul>
-      <p className="mt-4 text-xs text-muted">Schlucke inkl. Strafen · weniger ist besser</p>
+      <p className="mt-4 text-xs text-muted">Sips incl. penalties · fewer is better</p>
     </Card>
   );
 }
@@ -233,7 +233,7 @@ function ProgressChart({ series, holes, barNames }: { series: Series[]; holes: n
 
   return (
     <Card className="p-5">
-      <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1" aria-label="Legende">
+      <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1" aria-label="Legend">
         {series.map((s) => (
           <span key={s.teamId} className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
             <span className="inline-block h-[3px] w-4 rounded-full" style={{ background: s.color }} />
@@ -248,7 +248,7 @@ function ProgressChart({ series, holes, barNames }: { series: Series[]; holes: n
           viewBox={`0 0 ${width} ${H}`}
           className="block touch-none select-none"
           role="img"
-          aria-label="Schlucke kumuliert pro Loch und Team"
+          aria-label="Cumulative sips per hole and team"
           onPointerMove={onPointer}
           onPointerDown={onPointer}
           onPointerLeave={() => setHover(null)}
@@ -300,7 +300,7 @@ function ProgressChart({ series, holes, barNames }: { series: Series[]; holes: n
             style={{ left: Math.min(Math.max(0, x(active) - 72), width - 150) }}
           >
             <p className="mb-1 truncate text-[11px] font-semibold text-white/70">
-              Nach Loch {active} · {barNames[active - 1]}
+              After hole {active} · {barNames[active - 1]}
             </p>
             {[...series]
               .sort((a, b) => a.values[active] - b.values[active])
@@ -314,7 +314,7 @@ function ProgressChart({ series, holes, barNames }: { series: Series[]; holes: n
           </div>
         )}
       </div>
-      <p className="mt-2 text-xs text-muted">Schlucke kumuliert pro Loch · antippen für Details</p>
+      <p className="mt-2 text-xs text-muted">Cumulative sips per hole · tap for details</p>
     </Card>
   );
 }
@@ -329,7 +329,7 @@ function TeamCards({ teams }: { teams: TeamStanding[] }) {
     <div className="space-y-3">
       {teams.map((t) => {
         const color = teamHex(t.team.color);
-        const members = [...t.members].sort((a, b) => b.total - a.total || a.player.name.localeCompare(b.player.name, "de"));
+        const members = [...t.members].sort((a, b) => b.total - a.total || a.player.name.localeCompare(b.player.name, "en"));
         return (
           <motion.div key={t.team.id} layout transition={spring}>
             <Card className="overflow-hidden">
@@ -337,11 +337,11 @@ function TeamCards({ teams }: { teams: TeamStanding[] }) {
                 <span className="inline-block size-3 rounded-full" style={{ background: color }} />
                 <p className="flex-1 truncate font-display text-[16px] font-extrabold tracking-tight">{t.team.name}</p>
                 <p className="tabular text-sm font-bold">
-                  {t.total} <span className="font-semibold text-muted">Schlucke</span>
+                  {t.total} <span className="font-semibold text-muted">sips</span>
                 </p>
               </div>
               {members.length === 0 ? (
-                <p className="px-4 pb-4 text-sm text-muted">Noch keine Spieler im Team.</p>
+                <p className="px-4 pb-4 text-sm text-muted">No players in this team yet.</p>
               ) : (
                 <ul className="divide-y divide-line">
                   {members.map((m) => (
@@ -361,7 +361,7 @@ function TeamCards({ teams }: { teams: TeamStanding[] }) {
               )}
               {t.teamAdjustment !== 0 && (
                 <p className="border-t border-line px-4 py-2 text-xs font-semibold text-muted">
-                  Team-Strafen: {t.teamAdjustment > 0 ? `+${t.teamAdjustment}` : t.teamAdjustment}
+                  Team penalties: {t.teamAdjustment > 0 ? `+${t.teamAdjustment}` : t.teamAdjustment}
                 </p>
               )}
             </Card>
@@ -385,13 +385,13 @@ export function LeaderboardView() {
       <div>
         <h1 className="mb-4 font-display text-[32px] font-extrabold tracking-tight">Leaderboard</h1>
         <Empty>
-          Noch keine Teams.{" "}
+          No teams yet.{" "}
           {admin ? (
             <Link href={`/e/${code}/admin`} className="font-semibold text-brand">
-              Teams anlegen
+              Create teams
             </Link>
           ) : (
-            "Der Admin stellt gleich die Teams zusammen."
+            "The admin is putting the teams together."
           )}
         </Empty>
       </div>
@@ -404,13 +404,13 @@ export function LeaderboardView() {
       <NowNext />
       <SectionTitle>
         <span className="inline-flex items-center gap-2">
-          <BeerIcon size={18} /> Schlucke pro Team
+          <BeerIcon size={18} /> Sips per team
         </span>
       </SectionTitle>
       <SipsBars teams={standings.teams} />
       {progress.holes >= 2 && (
         <>
-          <SectionTitle>Verlauf</SectionTitle>
+          <SectionTitle>Progress</SectionTitle>
           <ProgressChart series={progress.series} holes={progress.holes} barNames={snap.bars.map((b) => b.name)} />
         </>
       )}

@@ -5,13 +5,13 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { CharacterPicker } from "./character-picker";
 import { useEvent } from "./event-provider";
-import { CloudOffIcon, FlagIcon, GridIcon, RouteIcon, ShieldIcon, TrophyIcon, WarningIcon } from "./icons";
+import { CloudOffIcon, FlagIcon, GridIcon, PlusIcon, RouteIcon, ShieldIcon, TrophyIcon, WarningIcon } from "./icons";
 import { Avatar, Button, Sheet, cx } from "./ui";
 
-const STATUS_LABEL = { setup: "Vorbereitung", live: "Läuft", finished: "Beendet" } as const;
+const STATUS_LABEL = { setup: "Getting ready", live: "Live", finished: "Finished" } as const;
 
 function timeLabel(ms: number): string {
-  return new Date(ms).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  return new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
 function ConnectionBadge() {
@@ -20,7 +20,7 @@ function ConnectionBadge() {
   if (admin && pending > 0) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-ink">
-        <span className="tabular">{pending}</span> ausstehend
+        <span className="tabular">{pending}</span> pending
       </span>
     );
   }
@@ -34,12 +34,12 @@ function ConnectionBadge() {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-muted" title="Live verbunden">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-muted" title="Live connection">
       <span className="relative flex size-2">
         {live === "live" && <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#1baf7a] opacity-60" />}
         <span className={cx("relative inline-flex size-2 rounded-full", live === "connecting" ? "bg-faint" : "bg-[#1baf7a]")} />
       </span>
-      {live === "live" ? "Live" : live === "polling" ? "Online" : "Verbinde…"}
+      {live === "live" ? "Live" : live === "polling" ? "Online" : "Connecting…"}
     </span>
   );
 }
@@ -53,10 +53,10 @@ function MeButton() {
   const team = snapshot.teams.find((t) => t.id === me.team_id);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={`Du bist ${me.name}. Charakter wechseln`} className="rounded-full">
+      <button type="button" onClick={() => setOpen(true)} aria-label={`You are ${me.name}. Switch character`} className="rounded-full">
         <Avatar name={me.name} color={team?.color} size={34} />
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="Charakter wechseln">
+      <Sheet open={open} onClose={() => setOpen(false)} title="Switch character">
         <div className="-mx-5 max-h-[70dvh] overflow-y-auto">
           <CharacterPicker compact onDone={() => setOpen(false)} />
         </div>
@@ -79,7 +79,7 @@ function Header() {
       <div className="mx-auto flex max-w-lg items-center gap-3 px-5 py-2.5">
         <Link
           href="/?home=1"
-          aria-label="Startseite"
+          aria-label="Home"
           className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink"
         >
           <FlagIcon size={18} />
@@ -87,7 +87,7 @@ function Header() {
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-[16px] font-extrabold tracking-tight">{event.name}</p>
           <p className="truncate text-xs font-medium text-muted">
-            {event.status === "live" && current ? `Loch ${idx + 1}/${bars.length} · ${current.name}` : STATUS_LABEL[event.status]}
+            {event.status === "live" && current ? `Hole ${idx + 1}/${bars.length} · ${current.name}` : STATUS_LABEL[event.status]}
           </p>
         </div>
         <ConnectionBadge />
@@ -104,8 +104,10 @@ function BottomNav() {
   const items = [
     { href: base, label: "Leaderboard", icon: TrophyIcon },
     { href: `${base}/scorecard`, label: "Scorecard", icon: GridIcon },
+    // Admin-only score entry sits in the middle as the main action.
+    ...(admin ? [{ href: `${base}/enter`, label: "Enter", icon: PlusIcon, primary: true }] : []),
     { href: `${base}/route`, label: "Route", icon: RouteIcon },
-    { href: `${base}/strafen`, label: "Strafen", icon: WarningIcon },
+    { href: `${base}/penalties`, label: "Penalties", icon: WarningIcon },
     ...(admin ? [{ href: `${base}/admin`, label: "Admin", icon: ShieldIcon }] : []),
   ];
   return (
@@ -115,15 +117,32 @@ function BottomNav() {
       style={{ paddingBottom: "var(--safe-bottom)" }}
     >
       <ul className="mx-auto flex max-w-lg">
-        {items.map(({ href, label, icon: Icon }) => {
+        {items.map(({ href, label, icon: Icon, primary }) => {
           const active = href === base ? pathname === base : pathname.startsWith(href);
+          if (primary) {
+            return (
+              <li key={href} className="flex w-16 shrink-0 justify-center">
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  aria-label={label}
+                  className={cx(
+                    "-mt-4 flex size-14 flex-col items-center justify-center rounded-full shadow-lg ring-4 ring-surface transition-transform active:scale-95",
+                    active ? "bg-text text-accent" : "bg-accent text-accent-ink",
+                  )}
+                >
+                  <Icon size={26} />
+                </Link>
+              </li>
+            );
+          }
           return (
-            <li key={href} className="flex-1">
+            <li key={href} className="min-w-0 flex-1">
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cx(
-                  "flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors",
+                  "flex min-h-16 flex-col items-center justify-center gap-1 whitespace-nowrap text-[10.5px] font-semibold tracking-tight transition-colors",
                   active ? "text-text" : "text-faint active:text-muted",
                 )}
               >
@@ -156,28 +175,28 @@ export function EventShell({ children }: { children: ReactNode }) {
     return (
       <main className="flex min-h-dvh items-center justify-center" aria-busy="true">
         <span className="size-3 animate-ping rounded-full bg-accent" />
-        <span className="sr-only">Lädt…</span>
+        <span className="sr-only">Loading…</span>
       </main>
     );
   }
   if (state === "not-found") {
     return (
-      <CenterMessage title="Event nicht gefunden">
+      <CenterMessage title="Event not found">
         <p className="text-muted">
-          Zum Code <span className="tabular font-bold text-text">{code}</span> gibt es kein Event.
+          There is no event with code <span className="tabular font-bold text-text">{code}</span>.
         </p>
         <Link href="/?home=1" className="font-semibold text-brand">
-          Zur Startseite
+          Back to start
         </Link>
       </CenterMessage>
     );
   }
   if (state === "error" || !snapshot) {
     return (
-      <CenterMessage title="Keine Verbindung">
+      <CenterMessage title="No connection">
         <p className="text-muted">{error}</p>
         <Button variant="primary" onClick={refresh}>
-          Erneut versuchen
+          Try again
         </Button>
       </CenterMessage>
     );

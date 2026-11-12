@@ -10,13 +10,14 @@ export interface RosterEntry {
 export const ROSTER: RosterEntry[] = [
   { name: "Felix" },
   { name: "Kreuzer" },
-  { name: "Alanei" },
+  { name: "Alanay" },
   { name: "Ben" },
   { name: "Peter" },
   { name: "Konip" },
   { name: "Philipp" },
-  { name: "Ninjan" },
+  { name: "Ninian" },
   { name: "Louis" },
+  { name: "Max" },
 ];
 
 const byName = new Map(ROSTER.map((r) => [r.name.toLowerCase(), r]));

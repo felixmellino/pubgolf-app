@@ -7,7 +7,7 @@ import { getAdminDb } from "@/lib/server/supabase-admin";
 import { generateAdminToken, generateJoinCode, hashToken } from "@/lib/server/tokens";
 
 const createEventSchema = z.object({
-  name: z.string().trim().min(1, "Name fehlt").max(80),
+  name: z.string().trim().min(1, "Name is required").max(80),
   event_date: z.iso.date(),
   creationCode: z.string().max(200).optional(),
 });
@@ -16,12 +16,12 @@ const createEventSchema = z.object({
 export async function POST(req: Request) {
   try {
     const parsed = createEventSchema.safeParse(await readJson(req));
-    if (!parsed.success) throw new HttpError(400, parsed.error.issues[0]?.message ?? "Ungültige Eingabe");
+    if (!parsed.success) throw new HttpError(400, parsed.error.issues[0]?.message ?? "Invalid input");
     const input = parsed.data;
 
     const requiredCode = serverEnv.eventCreationCode;
     if (requiredCode && input.creationCode !== requiredCode) {
-      throw new HttpError(403, "Falscher Erstellungs-Code");
+      throw new HttpError(403, "Wrong creation code");
     }
 
     const db = getAdminDb();

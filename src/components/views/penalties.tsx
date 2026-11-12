@@ -42,10 +42,10 @@ export function PenaltiesView() {
 
   return (
     <div>
-      <PageTitle eyebrow="Kosten extra Schlucke">Strafen</PageTitle>
+      <PageTitle eyebrow="Each one costs extra sips">Penalties</PageTitle>
 
       {penaltyTypes.length === 0 ? (
-        <Empty>Noch keine Strafen festgelegt.</Empty>
+        <Empty>No penalties defined yet.</Empty>
       ) : (
         <div className="grid grid-cols-1 gap-3">
           {penaltyTypes.map((p) => (
@@ -62,7 +62,7 @@ export function PenaltiesView() {
 
       {kings.length > 0 && (
         <>
-          <SectionTitle>Strafenkönig</SectionTitle>
+          <SectionTitle>Penalty king</SectionTitle>
           <Card className="divide-y divide-line">
             {kings.map((k, i) => {
               const team = k.player!.team_id ? teamsById.get(k.player!.team_id) : null;
@@ -72,7 +72,7 @@ export function PenaltiesView() {
                   <Avatar name={k.player!.name} color={team?.color} size={36} ring={k.player!.id === meId} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{k.player!.name}</p>
-                    <p className="text-xs text-muted">{k.count}× bestraft</p>
+                    <p className="text-xs text-muted">{k.count}× penalized</p>
                   </div>
                   <ValueBadge strokes={k.strokes} />
                 </div>
@@ -84,7 +84,7 @@ export function PenaltiesView() {
 
       <SectionTitle>Ticker</SectionTitle>
       {penaltyLog.length === 0 ? (
-        <Empty>Noch alle brav. 😇</Empty>
+        <Empty>Everyone’s behaving so far. 😇</Empty>
       ) : (
         <Card className="overflow-hidden">
           <ul className="divide-y divide-line">

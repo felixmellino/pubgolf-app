@@ -8,7 +8,7 @@ const interTight = Inter_Tight({ variable: "--font-inter-tight", subsets: ["lati
 
 export const metadata: Metadata = {
   title: { default: "Pubgolf", template: "%s · Pubgolf" },
-  description: "Live-Leaderboard, Route und Regeln für unseren Pubgolf-Abend",
+  description: "Live leaderboard, scorecard and penalties for our pub golf night",
   applicationName: "Pubgolf",
   appleWebApp: { capable: true, title: "Pubgolf", statusBarStyle: "default" },
   formatDetection: { telephone: false },
@@ -25,7 +25,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="de"
+      lang="en"
       className={`${inter.variable} ${interTight.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">

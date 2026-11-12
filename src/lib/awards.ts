@@ -33,10 +33,10 @@ export function computeAwards(snap: Pick<EventSnapshot, "players" | "bars" | "sc
     const bar = bars.get(s.bar_id)!;
     awards.push({
       key: "best-hole",
-      title: "Bestes Loch",
+      title: "Best hole",
       names: unique(best.map((b) => b.player_id)),
       value: holeLabel(s.strokes, bar.par),
-      detail: best.length === 1 ? `${s.strokes} Schlag${s.strokes === 1 ? "" : "e"} bei ${bar.name} (Par ${bar.par})` : `${best.length}× geschafft`,
+      detail: best.length === 1 ? `${s.strokes} sip${s.strokes === 1 ? "" : "s"} at ${bar.name} (par ${bar.par})` : `achieved ${best.length}×`,
     });
   }
 
@@ -50,12 +50,12 @@ export function computeAwards(snap: Pick<EventSnapshot, "players" | "bars" | "sc
 
   const pens = leaders(countBy((n) => n > 0), ([, n]) => n, "max");
   if (pens.length) {
-    awards.push({ key: "most-penalties", title: "Meiste Strafen", names: unique(pens.map(([id]) => id)), value: `${pens[0][1]}×` });
+    awards.push({ key: "most-penalties", title: "Most penalties", names: unique(pens.map(([id]) => id)), value: `${pens[0][1]}×` });
   }
 
   const bonus = leaders(countBy((n) => n < 0), ([, n]) => n, "max");
   if (bonus.length) {
-    awards.push({ key: "most-bonuses", title: "Meiste Boni", names: unique(bonus.map(([id]) => id)), value: `${bonus[0][1]}×` });
+    awards.push({ key: "most-bonuses", title: "Most bonuses", names: unique(bonus.map(([id]) => id)), value: `${bonus[0][1]}×` });
   }
 
   // Most holes at or under par.
@@ -65,7 +65,7 @@ export function computeAwards(snap: Pick<EventSnapshot, "players" | "bars" | "sc
   }
   const steady = leaders([...parCounts.entries()], ([, n]) => n, "max");
   if (steady.length) {
-    awards.push({ key: "steadiest", title: "Konstanteste:r", names: unique(steady.map(([id]) => id)), value: `${steady[0][1]}×`, detail: "Par oder besser" });
+    awards.push({ key: "steadiest", title: "Most consistent", names: unique(steady.map(([id]) => id)), value: `${steady[0][1]}×`, detail: "par or better" });
   }
 
   // Toughest bar: highest average over par.
@@ -79,16 +79,16 @@ export function computeAwards(snap: Pick<EventSnapshot, "players" | "bars" | "sc
   if (tough.length && tough[0].avg > 0) {
     awards.push({
       key: "toughest-bar",
-      title: "Härteste Bar",
+      title: "Toughest bar",
       names: tough.map((t) => t.bar.name),
-      value: `Ø +${tough[0].avg.toLocaleString("de-DE", { maximumFractionDigits: 1 })}`,
-      detail: "über Par",
+      value: `Ø +${tough[0].avg.toLocaleString("en-GB", { maximumFractionDigits: 1 })}`,
+      detail: "over par",
     });
   }
 
   const total = scores.reduce((sum, s) => sum + s.strokes, 0);
   if (total > 0) {
-    awards.push({ key: "total", title: "Schlucke gesamt", names: [], value: String(total), detail: `${scores.length} gespielte Löcher` });
+    awards.push({ key: "total", title: "Total sips", names: [], value: String(total), detail: `${scores.length} holes played` });
   }
 
   return awards;

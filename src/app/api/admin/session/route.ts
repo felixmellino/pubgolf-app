@@ -9,13 +9,13 @@ const schema = z.object({ token: z.string().min(1).max(200) });
 export async function POST(req: Request) {
   try {
     const parsed = schema.safeParse(await readJson(req));
-    if (!parsed.success) throw new HttpError(400, "Token fehlt");
+    if (!parsed.success) throw new HttpError(400, "Token missing");
     const db = getAdminDb();
     const eventId = await eventIdForToken(parsed.data.token, db);
-    if (!eventId) throw new HttpError(403, "Ungültiger Admin-Link");
+    if (!eventId) throw new HttpError(403, "Invalid admin link");
     const { data, error } = await db.from("events").select("id, join_code, name").eq("id", eventId).single();
     assertDb(error);
-    if (!data) throw new HttpError(404, "Event nicht gefunden");
+    if (!data) throw new HttpError(404, "Event not found");
     return jsonOk({ eventId: data.id, joinCode: data.join_code, name: data.name });
   } catch (err) {
     return toErrorResponse(err);

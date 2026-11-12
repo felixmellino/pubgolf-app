@@ -19,10 +19,10 @@ export function AdminView() {
   if (!admin) {
     return (
       <div className="pt-10 text-center">
-        <h1 className="font-display text-2xl font-semibold">Kein Admin-Zugang</h1>
-        <p className="mt-2 text-muted">Öffne deinen Admin-Link auf diesem Gerät.</p>
+        <h1 className="font-display text-2xl font-semibold">No admin access</h1>
+        <p className="mt-2 text-muted">Open your admin link on this device.</p>
         <Link href={`/e/${code}`} className="mt-6 inline-block text-brand">
-          Zum Leaderboard
+          Go to leaderboard
         </Link>
       </div>
     );
@@ -33,14 +33,14 @@ export function AdminView() {
       <div className="-mx-5 mb-6 overflow-x-auto px-5 no-scrollbar">
         <div className="min-w-[420px]">
           <Segmented
-            label="Admin-Bereich"
+            label="Admin section"
             value={tab}
             onChange={setTab}
             options={[
               { value: "event", label: "Event" },
               { value: "players", label: "Teams" },
               { value: "bars", label: "Route" },
-              { value: "rules", label: "Strafen" },
+              { value: "rules", label: "Penalties" },
               { value: "log", label: "Log" },
             ]}
           />

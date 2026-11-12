@@ -269,7 +269,7 @@ export function Stepper({
     <div className="flex items-center gap-1" role="group" aria-label={label}>
       <button
         type="button"
-        aria-label={`${label}: weniger`}
+        aria-label={`${label}: less`}
         disabled={value === null}
         onClick={() => onChange(value === null || value <= min ? null : value - 1)}
         className="flex size-14 items-center justify-center rounded-full bg-surface-2 text-text transition-transform active:scale-95 active:bg-line disabled:opacity-30"
@@ -288,7 +288,7 @@ export function Stepper({
       </span>
       <button
         type="button"
-        aria-label={`${label}: mehr`}
+        aria-label={`${label}: more`}
         disabled={value !== null && value >= max}
         onClick={() => onChange(value === null ? min : Math.min(max, value + 1))}
         className="flex size-14 items-center justify-center rounded-full bg-accent text-accent-ink transition-transform active:scale-95 active:brightness-95 disabled:opacity-30"
@@ -348,7 +348,7 @@ export function Sheet({
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-strong" />
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="font-display text-xl font-extrabold tracking-tight">{title}</h2>
-              <IconButton label="Schließen" onClick={onClose} className="-mr-3">
+              <IconButton label="Close" onClick={onClose} className="-mr-3">
                 <CloseIcon />
               </IconButton>
             </div>
@@ -366,7 +366,7 @@ export function Sheet({
 
 export function CopyButton({
   value,
-  label = "Kopieren",
+  label = "Copy",
   variant = "secondary",
   block,
 }: {
@@ -405,7 +405,7 @@ export function CopyButton({
       }}
     >
       {copied ? <CheckIcon size={18} /> : <CopyIcon size={18} />}
-      {copied ? "Kopiert" : label}
+      {copied ? "Copied" : label}
     </Button>
   );
 }

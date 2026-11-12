@@ -29,13 +29,13 @@ function PenaltyTypeSheet({ item, onClose }: { item: PenaltyTypeRow | "new"; onC
   const step = (d: number) => setStrokes((v) => Math.max(-10, Math.min(10, v + d === 0 ? v + 2 * d : v + d)));
 
   return (
-    <Sheet open onClose={onClose} title={editing ? "Eintrag bearbeiten" : "Strafe / Bonus anlegen"}>
+    <Sheet open onClose={onClose} title={editing ? "Edit penalty" : "New penalty"}>
       <div className="space-y-5">
-        <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="z. B. Drink verschüttet" autoFocus={!editing} />
+        <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="e.g. Spilled drink" autoFocus={!editing} />
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[15px]">Wirkung</p>
-            <p className="text-xs text-muted">{strokes > 0 ? "Strafe: Schläge dazu" : "Bonus: Schläge abziehen"}</p>
+            <p className="text-[15px]">Effect</p>
+            <p className="text-xs text-muted">{strokes > 0 ? "Penalty: adds sips" : "Bonus: removes sips"}</p>
           </div>
           <div className="flex items-center gap-1">
             <IconButton label="weniger" onClick={() => step(-1)} className="border border-line text-xl">
@@ -47,7 +47,7 @@ function PenaltyTypeSheet({ item, onClose }: { item: PenaltyTypeRow | "new"; onC
             </IconButton>
           </div>
         </div>
-        <Field label="Beschreibung" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200} />
+        <Field label="Description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200} />
         <Button
           variant="primary"
           block
@@ -60,11 +60,11 @@ function PenaltyTypeSheet({ item, onClose }: { item: PenaltyTypeRow | "new"; onC
             )
           }
         >
-          Speichern
+          Save
         </Button>
         {editing && (
           <Button variant="ghost" block disabled={busy} onClick={() => run(() => runAdmin({ action: "deletePenaltyType", penaltyTypeId: editing.id }))}>
-            Aus Katalog löschen (vergebene bleiben)
+            Delete from catalog (given penalties stay)
           </Button>
         )}
       </div>
@@ -81,14 +81,14 @@ export function CatalogSection() {
       <SectionTitle
         action={
           <Button variant="ghost" className="-mr-3 min-h-10" onClick={() => setEdit("new")}>
-            <PlusIcon size={18} /> Eintrag
+            <PlusIcon size={18} /> Penalty
           </Button>
         }
       >
-        Strafenkatalog
+        Penalty catalog
       </SectionTitle>
       {penaltyTypes.length === 0 ? (
-        <Empty>Noch keine Strafen oder Boni.</Empty>
+        <Empty>No penalties yet.</Empty>
       ) : (
         <Card className="divide-y divide-line">
           {penaltyTypes.map((p) => (
@@ -103,7 +103,7 @@ export function CatalogSection() {
           ))}
         </Card>
       )}
-      <p className="mt-2 text-xs text-faint">Änderungen wirken sich nur auf künftig vergebene Strafen aus.</p>
+      <p className="mt-2 text-xs text-faint">Changes only affect penalties handed out from now on.</p>
 
       {edit !== null && <PenaltyTypeSheet item={edit} onClose={() => setEdit(null)} />}
     </div>

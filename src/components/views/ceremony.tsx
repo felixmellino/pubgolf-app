@@ -62,7 +62,7 @@ function Podium({ entries }: { entries: Entry[] }) {
                   ))}
                 </div>
                 <p className={cx("max-w-full truncate px-1 text-center font-display", first ? "text-lg font-black" : "text-sm font-bold")}>{e.name}</p>
-                <p className="tabular mb-2 text-lg font-black">{e.total} <span className="text-xs font-semibold text-muted">Schlucke</span></p>
+                <p className="tabular mb-2 text-lg font-black">{e.total} <span className="text-xs font-semibold text-muted">sips</span></p>
               </>
             ) : (
               <p className="mb-2 text-sm text-faint">–</p>
@@ -113,7 +113,7 @@ export function Ceremony() {
       <header className="mb-8 text-center">
         <span className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-accent text-accent-ink"><TrophyIcon size={28} /></span>
         <p className="text-[13px] text-muted">{dateLabel}</p>
-        <h1 className="font-display text-[36px] font-black tracking-tight">Siegerehrung</h1>
+        <h1 className="font-display text-[36px] font-black tracking-tight">Awards</h1>
       </header>
 
       <Podium entries={entries} />
@@ -133,7 +133,7 @@ export function Ceremony() {
 
       {awards.length > 0 && (
         <>
-          <SectionTitle>Statistik</SectionTitle>
+          <SectionTitle>Stats</SectionTitle>
           <div className="grid grid-cols-2 gap-2">
             {awards.map((a) => (
               <Card key={a.key} className="p-4">
@@ -149,11 +149,11 @@ export function Ceremony() {
 
       <div className="mt-8 space-y-3 text-center">
         <Button variant="ghost" onClick={celebrate}>
-          Nochmal Konfetti
+          More confetti
         </Button>
         <p className="text-xs text-faint">
-          Ergebnis archiviert · schreibgeschützt
-          {admin && " · Wieder öffnen im Admin-Bereich"}
+          Result archived · read-only
+          {admin && " · Reopen it in Admin"}
         </p>
       </div>
     </div>

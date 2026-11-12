@@ -27,10 +27,10 @@ async function postJson<T>(url: string, body: unknown, token?: string): Promise<
       cache: "no-store",
     });
   } catch {
-    throw new ApiError(0, "Keine Verbindung");
+    throw new ApiError(0, "No connection");
   }
   const json = (await res.json().catch(() => ({}))) as { data?: T; error?: string };
-  if (!res.ok) throw new ApiError(res.status, json.error ?? `Fehler ${res.status}`);
+  if (!res.ok) throw new ApiError(res.status, json.error ?? `Error ${res.status}`);
   return json.data as T;
 }
 

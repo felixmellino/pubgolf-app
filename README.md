@@ -6,6 +6,8 @@ Mobile-first Web-App (installierbare PWA) für unseren jährlichen Pubgolf-Abend
 - **Alle anderen** öffnen den Link/QR-Code, wählen einmalig ihren Charakter („Wer bist du?“) und sehen live Leaderboard, Scorecard, Route und Strafen – rein lesend.
 - Admin-Zugang ohne Accounts: Beim Erstellen eines Events wird ein zufälliger Admin-Token erzeugt und einmalig als Admin-Link angezeigt. In der Datenbank liegt nur dessen Hash. Jeder Schreibzugriff wird serverseitig geprüft.
 
+**UI-Sprache:** Englisch.
+
 **Stack:** Next.js 16 (App Router, TypeScript), Tailwind CSS 4, Motion, Supabase (Postgres + Realtime). Läuft auf Vercel oder jedem Node-/Docker-Host.
 
 Anforderungen, Annahmen und Scoring-Regeln: [SPEC.md](SPEC.md).
@@ -19,9 +21,10 @@ Anforderungen, Annahmen und Scoring-Regeln: [SPEC.md](SPEC.md).
 | Event & Beitritt | Event mit Name und Datum, gespielt wird im Team-Modus. Vorkonfigurierte Spieler (`src/lib/roster.ts`); jedes Gerät wählt einmalig seinen Charakter. |
 | Teams | Admin legt Teams an und wählt dabei Farbe und Spieler direkt aus (oder verteilt zufällig). |
 | Route | Geordnete Bars mit Adresse/Maps-Link, Par, Drink-Vorgabe, Notiz. Admin setzt die aktuelle Bar – alle sehen live „Jetzt“ und „Als Nächstes“. |
-| Scorecard | Admin trägt pro Bar große +/−-Stepper ein; Strafen/Boni pro Spieler oder Team mit Notiz und Zeitstempel. Alle sehen die Scorekarte als Raster. |
+| Scorecard | Alle sehen die Scorekarte als Raster (Bars × Spieler). |
+| Enter (Admin) | Eigener Tab: Admin trägt pro Bar Schlucke mit großen +/−-Steppern ein und vergibt Strafen pro Spieler oder Team. |
 | Leaderboard | Führungs-Karte, Schlucke pro Team als Balken, Verlaufs-Chart pro Loch, Teamkarten mit den Schlucken jedes Spielers – live und animiert. |
-| Strafen | Strafenkatalog (Standard: verschüttet +1, hingefallen +2, gekotzt +5), Strafenkönig, Live-Ticker. |
+| Strafen | Penalty catalog (default: spilled drink +1, fell over +2, threw up +5), penalty king, live ticker. |
 | Abschluss | Siegerehrung mit Podium, Konfetti und Statistik. Danach schreibgeschütztes Archiv (Admin kann wieder öffnen). |
 | Offline | Zuschauer sehen den letzten Stand weiter. Admin-Eingaben landen in einer lokalen Warteschlange und werden automatisch nachgesendet („ausstehend“ → „synchronisiert“). |
 | Audit-Log | Jede Admin-Änderung mit Vorher/Nachher und Zeitstempel. |
@@ -165,7 +168,7 @@ Für PWA-Installation und Kamera-QR-Scan muss die App über **HTTPS** erreichbar
 ```
 src/app/                    Seiten (App Router) und API-Routen
   api/events/…/admin        einziger Schreib-Endpunkt (Admin-Token)
-  e/[code]/…                Event: Leaderboard, Scorecard, Route, Strafen, Admin
+  e/[code]/…                Event: Leaderboard, Scorecard, Enter, Route, Penalties, Admin
 src/components/             UI (views/, admin/, ui.tsx, event-provider.tsx)
 src/lib/server/             nur Server: Auth, Token, Aktionen, Service-Client
 src/lib/                    Scoring, Statistik, Offline-Queue, Typen

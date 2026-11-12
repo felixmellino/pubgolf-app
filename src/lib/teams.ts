@@ -16,12 +16,12 @@ export const TEAM_HEX: Record<TeamColor, string> = {
 };
 
 export const TEAM_COLOR_LABEL: Record<TeamColor, string> = {
-  blue: "Blau",
+  blue: "Blue",
   orange: "Orange",
-  aqua: "Grün",
-  yellow: "Gelb",
+  aqua: "Green",
+  yellow: "Yellow",
   magenta: "Pink",
-  violet: "Lila",
+  violet: "Purple",
 };
 
 export function teamHex(color: string | null | undefined): string {

@@ -110,7 +110,7 @@ export function EventProvider({ code, children }: { code: string; children: Reac
       cacheSnapshot(code, snap);
     } catch (err) {
       // Keep showing the last known snapshot (offline-friendly).
-      setFailure({ notFound: err instanceof NotFoundError, message: err instanceof Error ? err.message : "Laden fehlgeschlagen" });
+      setFailure({ notFound: err instanceof NotFoundError, message: err instanceof Error ? err.message : "Loading failed" });
     }
   }, [code]);
 
@@ -188,7 +188,7 @@ export function EventProvider({ code, children }: { code: string; children: Reac
           throw new SendError((err as Error).message, retryable);
         }
       },
-      (_op, err) => toast(`Nicht gespeichert: ${err.message}`, "error"),
+      (_op, err) => toast(`Not saved: ${err.message}`, "error"),
     );
   }, [isClient, adminEventId, adminToken, toast]);
 
@@ -228,7 +228,7 @@ export function EventProvider({ code, children }: { code: string; children: Reac
   const submit = useCallback(
     (action: QueueableAction) => {
       if (!adminQueue) {
-        toast("Kein Admin-Zugang auf diesem Gerät", "error");
+        toast("No admin access on this device", "error");
         return;
       }
       adminQueue.enqueue(action);
@@ -269,7 +269,7 @@ export function EventProvider({ code, children }: { code: string; children: Reac
   useEffect(() => {
     const onVisible = () => document.visibilityState === "visible" && refresh();
     const onOnline = () => refresh();
-    const onOffline = () => setFailure({ notFound: false, message: "Keine Verbindung" });
+    const onOffline = () => setFailure({ notFound: false, message: "No connection" });
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
@@ -286,14 +286,14 @@ export function EventProvider({ code, children }: { code: string; children: Reac
 
   const runAdmin = useCallback(
     async <T,>(action: AdminActionInput, opts?: { silent?: boolean }): Promise<T> => {
-      if (!admin) throw new ApiError(403, "Kein Admin-Zugang auf diesem Gerät");
+      if (!admin) throw new ApiError(403, "No admin access on this device");
       try {
         const result = await adminRequest<T>(admin.eventId, admin.token, action);
         refresh();
         return result;
       } catch (err) {
         if (!opts?.silent) {
-          const msg = err instanceof ApiError && err.status === 403 ? "Admin-Link ungültig – bitte erneut öffnen" : (err as Error).message;
+          const msg = err instanceof ApiError && err.status === 403 ? "Admin link invalid – please open it again" : (err as Error).message;
           toast(msg, "error");
         }
         throw err;

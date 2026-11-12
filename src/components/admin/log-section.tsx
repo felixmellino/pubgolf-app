@@ -13,9 +13,9 @@ type Json = Record<string, unknown> | null;
 function describe(row: AuditLogRow, snap: EventSnapshot): string {
   const before = row.before as Json;
   const after = row.after as Json;
-  const player = (id: unknown) => snap.players.find((p) => p.id === id)?.name ?? "gelöschter Spieler";
-  const bar = (id: unknown) => snap.bars.find((b) => b.id === id)?.name ?? "gelöschte Bar";
-  const team = (id: unknown) => snap.teams.find((t) => t.id === id)?.name ?? "gelöschtes Team";
+  const player = (id: unknown) => snap.players.find((p) => p.id === id)?.name ?? "deleted player";
+  const bar = (id: unknown) => snap.bars.find((b) => b.id === id)?.name ?? "deleted bar";
+  const team = (id: unknown) => snap.teams.find((t) => t.id === id)?.name ?? "deleted team";
   const name = (o: Json) => (o?.name as string | undefined) ?? "";
 
   switch (row.action) {
@@ -27,47 +27,47 @@ function describe(row: AuditLogRow, snap: EventSnapshot): string {
     }
     case "addPenalty": {
       const target = after?.player_id ? player(after.player_id) : team(after?.team_id);
-      return `${after?.label} ${formatStrokesDelta(Number(after?.strokes))} für ${target}${after?.note ? ` (${after.note})` : ""}`;
+      return `${after?.label} ${formatStrokesDelta(Number(after?.strokes))} for ${target}${after?.note ? ` (${after.note})` : ""}`;
     }
     case "deletePenalty":
       return `Entfernt: ${before?.label} ${formatStrokesDelta(Number(before?.strokes))} (${before?.player_id ? player(before.player_id) : team(before?.team_id)})`;
     case "setStatus":
       return `Status: ${before?.status} → ${after?.status}`;
     case "setCurrentBar":
-      return `Aktuelle Bar: ${after?.current_bar_id ? bar(after.current_bar_id) : "keine"}`;
+      return `Current bar: ${after?.current_bar_id ? bar(after.current_bar_id) : "none"}`;
     case "createPlayer":
     case "selfJoin":
-      return `${row.action === "selfJoin" ? "Beigetreten" : "Spieler angelegt"}: ${name(after)}`;
+      return `${row.action === "selfJoin" ? "Joined" : "Player added"}: ${name(after)}`;
     case "updatePlayer":
-      return `Spieler geändert: ${name(before)}`;
+      return `Player changed: ${name(before)}`;
     case "deletePlayer":
-      return `Spieler gelöscht: ${name(before)}`;
+      return `Player deleted: ${name(before)}`;
     case "createTeam":
-      return `Team angelegt: ${name(after)}`;
+      return `Team created: ${name(after)}`;
     case "updateTeam":
-      return `Team umbenannt: ${name(before)} → ${name(after)}`;
+      return `Team changed: ${name(before)}`;
     case "deleteTeam":
-      return `Team gelöscht: ${name(before)}`;
+      return `Team deleted: ${name(before)}`;
     case "drawTeams":
-      return "Teams ausgelost";
+      return "Teams drawn at random";
     case "createBar":
-      return `Bar angelegt: ${name(after)}`;
+      return `Bar added: ${name(after)}`;
     case "updateBar":
-      return `Bar geändert: ${bar(row.entity_id)}`;
+      return `Bar changed: ${bar(row.entity_id)}`;
     case "deleteBar":
-      return `Bar gelöscht: ${name(before)}`;
+      return `Bar deleted: ${name(before)}`;
     case "moveBar":
-      return `Reihenfolge geändert: ${bar(row.entity_id)}`;
+      return `Order changed: ${bar(row.entity_id)}`;
     case "createPenaltyType":
       return `Katalog: ${name(after)} angelegt`;
     case "updatePenaltyType":
-      return `Katalog: ${name(before)} geändert`;
+      return `Catalog: ${name(before)} changed`;
     case "deletePenaltyType":
-      return `Katalog: ${name(before)} gelöscht`;
+      return `Catalog: ${name(before)} deleted`;
     case "updateEvent":
-      return `Event-Einstellungen geändert (${Object.keys(after ?? {}).join(", ")})`;
+      return `Event settings changed (${Object.keys(after ?? {}).join(", ")})`;
     case "createEvent":
-      return "Event erstellt";
+      return "Event created";
     default:
       return row.action;
   }
@@ -106,14 +106,14 @@ export function LogSection() {
 
   return (
     <div>
-      <SectionTitle action={<Button variant="ghost" className="-mr-3 min-h-10" onClick={() => void load()}>Aktualisieren</Button>}>
-        Änderungsprotokoll
+      <SectionTitle action={<Button variant="ghost" className="-mr-3 min-h-10" onClick={() => void load()}>Refresh</Button>}>
+        Change log
       </SectionTitle>
       {error && <p className="mb-3 text-sm text-danger">{error}</p>}
       {rows === null ? (
-        <p className="text-sm text-muted">Lädt…</p>
+        <p className="text-sm text-muted">Loading…</p>
       ) : rows.length === 0 ? (
-        <Empty>Noch keine Änderungen.</Empty>
+        <Empty>No changes yet.</Empty>
       ) : (
         <Card className="divide-y divide-line">
           {rows.map((r) => (
@@ -124,7 +124,7 @@ export function LogSection() {
           ))}
         </Card>
       )}
-      <p className="mt-2 text-xs text-faint">Jede Änderung durch den Admin wird hier mit Zeitstempel protokolliert.</p>
+      <p className="mt-2 text-xs text-faint">Every change by the admin is logged here with a timestamp.</p>
     </div>
   );
 }

@@ -40,7 +40,7 @@ describe("computeAwards", () => {
   });
 
   it("shares awards on ties and finds the toughest bar", () => {
-    expect(awards.steadiest).toMatchObject({ names: ["ben"], value: "2×", detail: "Par oder besser" });
+    expect(awards.steadiest).toMatchObject({ names: ["ben"], value: "2×", detail: "par or better" });
     expect(awards["toughest-bar"]).toMatchObject({ names: ["B2"] });
     expect(awards.total).toMatchObject({ value: "17" });
   });

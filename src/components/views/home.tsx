@@ -33,7 +33,7 @@ export function HomeView() {
           <FlagIcon size={28} />
         </div>
         <h1 className="font-display text-[52px] font-black leading-[0.9] tracking-tight">Pubgolf</h1>
-        <p className="mt-4 text-[16px] leading-relaxed text-muted">Weniger Schlucke, besserer Score. Live-Leaderboard für unseren Abend.</p>
+        <p className="mt-4 text-[16px] leading-relaxed text-muted">Fewer sips, better score. The live leaderboard for our night out.</p>
       </div>
 
       <form
@@ -44,7 +44,7 @@ export function HomeView() {
         className="space-y-3"
       >
         <label htmlFor="code" className="block text-[13px] font-medium text-muted">
-          Beitritts-Code
+          Join code
         </label>
         <input
           id="code"
@@ -58,13 +58,13 @@ export function HomeView() {
           className="tabular min-h-16 w-full rounded-2xl bg-surface px-5 text-center text-[30px] font-black tracking-[0.25em] text-text shadow-[var(--shadow-card)] outline-none placeholder:text-line-strong focus:ring-2 focus:ring-text"
         />
         <Button type="submit" variant="primary" block disabled={cleaned.length !== 6}>
-          Los geht’s
+          Let’s go
         </Button>
       </form>
 
       {(sessions.length > 0 || (lastEvent && !adminCodes.has(lastEvent))) && (
         <div className="mt-10 space-y-2">
-          <p className="text-[13px] font-medium text-muted">Auf diesem Gerät</p>
+          <p className="text-[13px] font-medium text-muted">On this device</p>
           <Card className="divide-y divide-line">
             {sessions.map((s) => (
               <Link key={s.eventId} href={`/e/${s.joinCode}`} className="flex min-h-14 items-center gap-3 px-4 active:bg-surface-2">
@@ -78,7 +78,7 @@ export function HomeView() {
               <Link href={`/e/${lastEvent}`} className="flex min-h-14 items-center gap-3 px-4 active:bg-surface-2">
                 <FlagIcon size={18} className="text-muted" />
                 <span className="tabular flex-1 font-bold">{lastEvent}</span>
-                <span className="text-xs text-muted">Zuletzt</span>
+                <span className="text-xs text-muted">Recent</span>
                 <ChevronRightIcon size={18} className="text-faint" />
               </Link>
             )}
@@ -89,7 +89,7 @@ export function HomeView() {
       <div className="mt-auto space-y-2 pt-12">
         <InstallHint />
         <Link href="/new" className="flex min-h-12 items-center justify-center rounded-full text-[15px] font-semibold text-muted active:text-text">
-          Neues Event erstellen
+          Create new event
         </Link>
       </div>
     </main>

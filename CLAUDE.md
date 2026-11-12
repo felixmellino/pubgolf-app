@@ -12,7 +12,7 @@ Mobile-first PWA for a pub golf night. One admin per event writes everything; ev
 
 ## Conventions
 
-- UI text: German. Code, identifiers, comments: English.
+- Everything in English: UI text, code, identifiers, comments.
 - All writes go through `POST /api/events/[eventId]/admin` (admin token). Participants have no write endpoint; their character choice is device-local. Never write from the browser with the anon key; RLS forbids it anyway.
 - Server-only code lives in `src/lib/server/` and imports `server-only`. The service role key must never reach client code or a `NEXT_PUBLIC_` variable.
 - New tables: add a migration in `supabase/migrations/`, enable RLS, add a select-only policy, revoke writes from `anon`/`authenticated`, add to the `supabase_realtime` publication, and extend `tests/rls.test.ts`.

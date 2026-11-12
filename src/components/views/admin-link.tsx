@@ -49,24 +49,24 @@ export function AdminLinkView() {
       <ShieldIcon size={32} className="mx-auto text-brand" />
       {error ? (
         <>
-          <h1 className="font-display text-2xl font-semibold">Link ungültig</h1>
-          <p className="text-muted">{error}. Prüfe, ob du den vollständigen Admin-Link geöffnet hast.</p>
+          <h1 className="font-display text-2xl font-semibold">Invalid link</h1>
+          <p className="text-muted">{error}. Check that you opened the complete admin link.</p>
           <Link href="/" className="text-brand">
-            Zur Startseite
+            Back to start
           </Link>
         </>
       ) : sessions ? (
         sessions.length === 0 ? (
           <>
-            <h1 className="font-display text-2xl font-semibold">Kein Admin-Zugang</h1>
-            <p className="text-muted">Öffne den Admin-Link, den du beim Erstellen des Events gespeichert hast.</p>
+            <h1 className="font-display text-2xl font-semibold">No admin access</h1>
+            <p className="text-muted">Open the admin link you saved when you created the event.</p>
             <Link href="/" className="text-brand">
-              Zur Startseite
+              Back to start
             </Link>
           </>
         ) : (
           <>
-            <h1 className="font-display text-2xl font-semibold">Deine Events</h1>
+            <h1 className="font-display text-2xl font-semibold">Your events</h1>
             <Card className="divide-y divide-line text-left">
               {sessions.map((s) => (
                 <Link key={s.eventId} href={`/e/${s.joinCode}/admin`} className="flex min-h-14 items-center gap-3 px-4">
@@ -78,7 +78,7 @@ export function AdminLinkView() {
           </>
         )
       ) : (
-        <p className="text-muted">Admin-Zugang wird geprüft…</p>
+        <p className="text-muted">Checking admin access…</p>
       )}
     </main>
   );

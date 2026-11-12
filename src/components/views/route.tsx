@@ -12,9 +12,9 @@ export function RouteView() {
 
   return (
     <div>
-      <PageTitle eyebrow={`${bars.length} Stationen · Par ${totalPar}`}>Route</PageTitle>
+      <PageTitle eyebrow={`${bars.length} stops · par ${totalPar}`}>Route</PageTitle>
       {bars.length === 0 ? (
-        <Empty>Die Route wird noch geplant.</Empty>
+        <Empty>The route is still being planned.</Empty>
       ) : (
         <ol className="relative">
           {bars.map((bar, i) => {
@@ -47,8 +47,8 @@ export function RouteView() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      {state === "current" && <p className="mb-1 inline-block rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold">Hier sind wir</p>}
-                      {state === "next" && <p className="mb-0.5 text-xs text-muted">Als Nächstes</p>}
+                      {state === "current" && <p className="mb-1 inline-block rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold">We’re here</p>}
+                      {state === "next" && <p className="mb-0.5 text-xs text-muted">Up next</p>}
                       <p className="font-display text-[18px] font-extrabold tracking-tight">{bar.name}</p>
                       {bar.address && <p className="mt-0.5 text-sm text-muted">{bar.address}</p>}
                     </div>
@@ -68,7 +68,7 @@ export function RouteView() {
                       rel="noopener noreferrer"
                       className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm text-muted active:text-text"
                     >
-                      <PinIcon size={16} /> Karte öffnen
+                      <PinIcon size={16} /> Open map
                     </a>
                   )}
                 </div>

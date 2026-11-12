@@ -16,8 +16,8 @@ export function bearerToken(req: Request): string | null {
  */
 export async function authorizeAdmin(req: Request, eventId: string, db: SupabaseClient): Promise<void> {
   const token = bearerToken(req);
-  if (!token) throw new HttpError(401, "Admin-Token fehlt");
-  if (!UUID_RE.test(eventId) || token.length > 200) throw new HttpError(403, "Kein Zugriff");
+  if (!token) throw new HttpError(401, "Admin token missing");
+  if (!UUID_RE.test(eventId) || token.length > 200) throw new HttpError(403, "Access denied");
 
   const { data, error } = await db
     .from("event_secrets")
@@ -29,7 +29,7 @@ export async function authorizeAdmin(req: Request, eventId: string, db: Supabase
   // Always run the comparison so timing doesn't reveal whether the event exists.
   const stored = (data?.admin_token_hash as string | undefined) ?? "0".repeat(64);
   const ok = tokenMatchesHash(token, stored);
-  if (!data || !ok) throw new HttpError(403, "Kein Zugriff");
+  if (!data || !ok) throw new HttpError(403, "Access denied");
 }
 
 /** Resolves which event an admin token belongs to (used by the /admin?token=… link). */

@@ -21,23 +21,23 @@ export function jsonOk(data: unknown = null): Response {
 export function toErrorResponse(err: unknown): Response {
   if (err instanceof HttpError) return jsonError(err.status, err.message);
   console.error(err);
-  return jsonError(500, "Interner Fehler");
+  return jsonError(500, "Internal error");
 }
 
 export async function readJson(req: Request): Promise<unknown> {
   try {
     return await req.json();
   } catch {
-    throw new HttpError(400, "Ungültiges JSON");
+    throw new HttpError(400, "Invalid JSON");
   }
 }
 
 /** Throws a mapped HttpError for a Supabase/PostgREST error result. */
 export function assertDb(error: { code?: string; message: string } | null): void {
   if (!error) return;
-  if (error.code === "23505") throw new HttpError(409, "Existiert bereits");
-  if (error.code === "23503") throw new HttpError(409, "Verknüpfter Eintrag fehlt");
-  if (error.code === "23514") throw new HttpError(400, "Ungültiger Wert");
+  if (error.code === "23505") throw new HttpError(409, "Already exists");
+  if (error.code === "23503") throw new HttpError(409, "Linked entry is missing");
+  if (error.code === "23514") throw new HttpError(400, "Invalid value");
   throw new Error(`Database error ${error.code ?? ""}: ${error.message}`);
 }
 

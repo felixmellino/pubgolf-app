@@ -54,7 +54,7 @@ function rank<T extends Rankable>(items: T[], name: (t: T) => string, ranked: (t
       if (a.toPar !== b.toPar) return a.toPar - b.toPar;
       if (a.total !== b.total) return a.total - b.total;
     }
-    return name(a).localeCompare(name(b), "de");
+    return name(a).localeCompare(name(b), "en");
   });
   let prev: T | null = null;
   items.forEach((item, i) => {
@@ -138,17 +138,17 @@ export function computeStandings(
 
 const MINUS = "−";
 
-/** "+3", "−1", "±0"; teams may have one decimal ("+1,5"). */
+/** "+3", "−1", "±0"; may have one decimal ("+1.5"). */
 export function formatToPar(n: number): string {
   const abs = Math.abs(n);
-  const str = Number.isInteger(abs) ? String(abs) : abs.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+  const str = Number.isInteger(abs) ? String(abs) : abs.toLocaleString("en-GB", { maximumFractionDigits: 1 });
   if (n > 0) return `+${str}`;
   if (n < 0) return `${MINUS}${str}`;
   return "±0";
 }
 
 export function formatScore(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+  return Number.isInteger(n) ? String(n) : n.toLocaleString("en-GB", { maximumFractionDigits: 1 });
 }
 
 export function formatRank(rank: number | null, tied: boolean): string {

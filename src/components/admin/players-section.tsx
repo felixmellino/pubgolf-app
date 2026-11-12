@@ -25,7 +25,7 @@ function TeamSheet({ team, onClose }: { team: TeamRow | "new"; onClose: () => vo
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const teamsById = new Map(teams.map((t) => [t.id, t]));
-  const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, "de"));
+  const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, "en"));
 
   function toggle(id: string) {
     setMembers((m) => {
@@ -49,12 +49,12 @@ function TeamSheet({ team, onClose }: { team: TeamRow | "new"; onClose: () => vo
   const playerIds = [...members];
 
   return (
-    <Sheet open onClose={onClose} title={editing ? "Team bearbeiten" : "Neues Team"}>
+    <Sheet open onClose={onClose} title={editing ? "Edit team" : "New team"}>
       <div className="space-y-6">
-        <Field label="Teamname" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="z. B. Birdie Boys" />
+        <Field label="Team name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="e.g. Birdie Boys" />
 
         <div>
-          <p className="mb-2 text-[13px] font-medium text-muted">Farbe</p>
+          <p className="mb-2 text-[13px] font-medium text-muted">Color</p>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Teamfarbe">
             {TEAM_COLORS.map((c) => {
               const takenBy = teams.find((t) => t.color === c && t.id !== editing?.id);
@@ -64,7 +64,7 @@ function TeamSheet({ team, onClose }: { team: TeamRow | "new"; onClose: () => vo
                   type="button"
                   role="radio"
                   aria-checked={color === c}
-                  aria-label={`${TEAM_COLOR_LABEL[c]}${takenBy ? ` (schon bei ${takenBy.name})` : ""}`}
+                  aria-label={`${TEAM_COLOR_LABEL[c]}${takenBy ? ` (used by ${takenBy.name})` : ""}`}
                   onClick={() => setColor(c)}
                   className={cx(
                     "relative flex size-11 items-center justify-center rounded-full text-white transition-transform active:scale-95",
@@ -82,7 +82,7 @@ function TeamSheet({ team, onClose }: { team: TeamRow | "new"; onClose: () => vo
 
         <div>
           <p className="mb-2 text-[13px] font-medium text-muted">
-            Spieler · <span className="tabular">{members.size}</span> ausgewählt
+            Players · <span className="tabular">{members.size}</span> selected
           </p>
           <div className="grid grid-cols-3 gap-2">
             {sorted.map((p) => {
@@ -102,7 +102,7 @@ function TeamSheet({ team, onClose }: { team: TeamRow | "new"; onClose: () => vo
                   <Avatar name={p.name} color={selected ? color : (other?.color ?? null)} size={40} />
                   <span className="w-full truncate text-center text-[13px] font-semibold">{p.name}</span>
                   <span className="w-full truncate text-center text-[10px] font-medium text-muted">
-                    {selected && other ? `wechselt von ${other.name}` : other ? other.name : " "}
+                    {selected && other ? `moves from ${other.name}` : other ? other.name : " "}
                   </span>
                 </button>
               );
@@ -122,22 +122,22 @@ function TeamSheet({ team, onClose }: { team: TeamRow | "new"; onClose: () => vo
             )
           }
         >
-          {editing ? "Speichern" : "Team anlegen"}
+          {editing ? "Save" : "Create team"}
         </Button>
         {editing &&
           (confirmDelete ? (
             <div className="rounded-2xl bg-hot-soft p-4">
-              <p className="text-sm">Team löschen? Die Spieler bleiben erhalten und sind danach ohne Team.</p>
+              <p className="text-sm">Delete team? The players stay and will have no team.</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <Button onClick={() => setConfirmDelete(false)}>Abbrechen</Button>
+                <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
                 <Button variant="danger" disabled={busy} onClick={() => run(() => runAdmin({ action: "deleteTeam", teamId: editing.id }))}>
-                  Löschen
+                  Delete
                 </Button>
               </div>
             </div>
           ) : (
             <Button variant="ghost" block onClick={() => setConfirmDelete(true)}>
-              Team löschen
+              Delete team
             </Button>
           ))}
       </div>
@@ -169,14 +169,14 @@ function PlayerSheet({ player, onClose }: { player: PlayerRow | "new"; onClose: 
   }
 
   return (
-    <Sheet open onClose={onClose} title={editing ? "Spieler bearbeiten" : "Spieler hinzufügen"}>
+    <Sheet open onClose={onClose} title={editing ? "Edit player" : "Add player"}>
       <div className="space-y-5">
         <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoFocus={!editing} />
         {teams.length > 0 && (
           <div>
             <p className="mb-2 text-[13px] font-medium text-muted">Team</p>
             <div className="flex flex-wrap gap-2">
-              {[{ id: null, name: "Kein Team", color: null } as { id: string | null; name: string; color: string | null }, ...teams].map((t) => (
+              {[{ id: null, name: "No team", color: null } as { id: string | null; name: string; color: string | null }, ...teams].map((t) => (
                 <button
                   key={t.id ?? "none"}
                   type="button"
@@ -206,22 +206,22 @@ function PlayerSheet({ player, onClose }: { player: PlayerRow | "new"; onClose: 
             )
           }
         >
-          Speichern
+          Save
         </Button>
         {editing &&
           (confirmDelete ? (
             <div className="rounded-2xl bg-hot-soft p-4">
-              <p className="text-sm">Spieler inklusive Scores und Strafen löschen?</p>
+              <p className="text-sm">Delete this player including scores and penalties?</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <Button onClick={() => setConfirmDelete(false)}>Abbrechen</Button>
+                <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
                 <Button variant="danger" disabled={busy} onClick={() => run(() => runAdmin({ action: "deletePlayer", playerId: editing.id }))}>
-                  Löschen
+                  Delete
                 </Button>
               </div>
             </div>
           ) : (
             <Button variant="ghost" block onClick={() => setConfirmDelete(true)}>
-              Spieler löschen
+              Delete player
             </Button>
           ))}
       </div>
@@ -252,7 +252,7 @@ export function PlayersSection() {
         Teams
       </SectionTitle>
       {teams.length === 0 ? (
-        <Empty>Lege Teams an und wähle direkt die Spieler aus.</Empty>
+        <Empty>Create teams and pick their players right away.</Empty>
       ) : (
         <div className="space-y-3">
           {teams.map((t) => {
@@ -265,7 +265,7 @@ export function PlayersSection() {
                     <p className="truncate font-display text-[16px] font-extrabold tracking-tight">{t.name}</p>
                     <div className="mt-1.5 flex -space-x-2">
                       {members.length === 0 ? (
-                        <span className="text-xs text-muted">Noch keine Spieler</span>
+                        <span className="text-xs text-muted">No players yet</span>
                       ) : (
                         members.map((m) => <Avatar key={m.id} name={m.name} color={t.color} size={28} />)
                       )}
@@ -281,7 +281,7 @@ export function PlayersSection() {
       )}
       {uneven && (
         <p className="mt-3 rounded-2xl bg-hot-soft px-4 py-3 text-xs font-medium text-danger">
-          Teams sind unterschiedlich groß ({sizes.join(" / ")}). Gezählt werden alle Schlucke eines Teams – größere Teams haben einen Nachteil.
+          Teams have different sizes ({sizes.join(" / ")}). All sips of a team count, so bigger teams are at a disadvantage.
         </p>
       )}
       {teams.length > 0 && players.length > 0 && (
@@ -298,21 +298,21 @@ export function PlayersSection() {
             }
           }}
         >
-          <ShuffleIcon size={18} /> Alle zufällig verteilen
+          <ShuffleIcon size={18} /> Shuffle everyone into teams
         </Button>
       )}
 
       <SectionTitle
         action={
           <Button variant="ghost" className="-mr-3 min-h-10" onClick={() => setEditPlayer("new")}>
-            <PlusIcon size={18} /> Spieler
+            <PlusIcon size={18} /> Player
           </Button>
         }
       >
-        Spieler · {players.length}
+        Players · {players.length}
       </SectionTitle>
       {withoutTeam.length > 0 && teams.length > 0 && (
-        <p className="mb-2 text-xs font-medium text-muted">Ohne Team: {withoutTeam.map((p) => p.name).join(", ")}</p>
+        <p className="mb-2 text-xs font-medium text-muted">Without team: {withoutTeam.map((p) => p.name).join(", ")}</p>
       )}
       <Card className="divide-y divide-line">
         {players.map((p) => {

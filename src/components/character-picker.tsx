@@ -5,12 +5,12 @@ import { useEvent, useSnapshot } from "./event-provider";
 import { FlagIcon } from "./icons";
 import { Avatar } from "./ui";
 
-/** One-time "Wer bist du?" choice. Saved on this device and reused for later events. */
+/** One-time "Who are you?" choice. Saved on this device and reused for later events. */
 export function CharacterPicker({ onDone, compact }: { onDone?: () => void; compact?: boolean }) {
   const { players, teams, event } = useSnapshot();
   const { setMe, meId } = useEvent();
   const teamsById = new Map(teams.map((t) => [t.id, t]));
-  const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, "de"));
+  const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, "en"));
 
   const grid = (
       <ul className="grid grid-cols-3 gap-3">
@@ -52,8 +52,8 @@ export function CharacterPicker({ onDone, compact }: { onDone?: () => void; comp
           <FlagIcon size={24} />
         </span>
         <p className="text-[13px] font-medium text-muted">{event.name}</p>
-        <h1 className="font-display text-[36px] font-extrabold leading-none tracking-tight">Wer bist du?</h1>
-        <p className="mt-3 text-[15px] text-muted">Einmal auswählen – dein Gerät merkt sich das.</p>
+        <h1 className="font-display text-[36px] font-extrabold leading-none tracking-tight">Who are you?</h1>
+        <p className="mt-3 text-[15px] text-muted">Pick once – your phone remembers it.</p>
       </div>
 
       {grid}

@@ -6,7 +6,7 @@ export class NotFoundError extends Error {}
 export async function findEventByCode(db: SupabaseClient, code: string): Promise<EventRow> {
   const { data, error } = await db.from("events").select("*").eq("join_code", code.toUpperCase()).maybeSingle();
   if (error) throw new Error(error.message);
-  if (!data) throw new NotFoundError("Event nicht gefunden");
+  if (!data) throw new NotFoundError("Event not found");
   return data as EventRow;
 }
 

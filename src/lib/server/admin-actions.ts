@@ -11,12 +11,12 @@ import { HttpError, assertDb } from "./http";
 
 const id = z.uuid();
 const text = (max: number) => z.string().trim().max(max);
-const name = (max: number) => z.string().trim().min(1, "Name fehlt").max(max);
+const name = (max: number) => z.string().trim().min(1, "Name is required").max(max);
 const mapsUrl = z
   .string()
   .trim()
   .max(500)
-  .refine((v) => v === "" || /^https?:\/\//i.test(v), "Link muss mit http(s):// beginnen");
+  .refine((v) => v === "" || /^https?:\/\//i.test(v), "Link must start with http(s)://");
 const emoji = z.string().trim().max(8);
 const teamColor = z.enum(TEAM_COLORS);
 const playerIds = z.array(id).max(100);
@@ -26,7 +26,7 @@ const penaltyStrokes = z
   .int()
   .min(-10)
   .max(10)
-  .refine((v) => v !== 0, "Wert darf nicht 0 sein");
+  .refine((v) => v !== 0, "Value must not be 0");
 
 const barBase = z.object({
   name: name(60),
@@ -133,7 +133,7 @@ export function parseAdminAction(input: unknown): AdminAction {
   const result = adminActionSchema.safeParse(input);
   if (!result.success) {
     const issue = result.error.issues[0];
-    throw new HttpError(400, issue ? `${issue.path.join(".") || "Eingabe"}: ${issue.message}` : "Ungültige Eingabe");
+    throw new HttpError(400, issue ? `${issue.path.join(".") || "Input"}: ${issue.message}` : "Invalid input");
   }
   return result.data;
 }
@@ -147,7 +147,7 @@ type Db = SupabaseClient;
 async function loadEvent(db: Db, eventId: string): Promise<EventRow> {
   const { data, error } = await db.from("events").select("*").eq("id", eventId).maybeSingle();
   assertDb(error);
-  if (!data) throw new HttpError(404, "Event nicht gefunden");
+  if (!data) throw new HttpError(404, "Event not found");
   return data as EventRow;
 }
 
@@ -155,7 +155,7 @@ async function loadEvent(db: Db, eventId: string): Promise<EventRow> {
 async function loadOwned<T>(db: Db, table: string, eventId: string, rowId: string): Promise<T> {
   const { data, error } = await db.from(table).select("*").eq("id", rowId).eq("event_id", eventId).maybeSingle();
   assertDb(error);
-  if (!data) throw new HttpError(404, "Eintrag nicht gefunden");
+  if (!data) throw new HttpError(404, "Entry not found");
   return data as T;
 }
 
@@ -192,7 +192,7 @@ async function setTeamMembers(db: Db, eventId: string, teamId: string, ids: stri
   assertDb(error);
   const players = (data ?? []) as { id: string; team_id: string | null }[];
   const known = new Set(players.map((p) => p.id));
-  if (ids.some((pid) => !known.has(pid))) throw new HttpError(404, "Spieler nicht gefunden");
+  if (ids.some((pid) => !known.has(pid))) throw new HttpError(404, "Player not found");
   const wanted = new Set(ids);
   for (const p of players) {
     const target = wanted.has(p.id) ? teamId : p.team_id === teamId ? null : p.team_id;
@@ -216,7 +216,7 @@ export async function executeAdminAction(db: Db, eventId: string, a: AdminAction
 
   // A finished event is a read-only archive; only reopening is allowed.
   if (event.status === "finished" && !(a.action === "setStatus" && a.status !== "finished")) {
-    throw new HttpError(409, "Event ist beendet. Zum Ändern zuerst wieder öffnen.");
+    throw new HttpError(409, "The event has finished. Reopen it to make changes.");
   }
 
   switch (a.action) {
@@ -292,7 +292,7 @@ export async function executeAdminAction(db: Db, eventId: string, a: AdminAction
       ]);
       assertDb(e1);
       assertDb(e2);
-      if (!teams?.length) throw new HttpError(400, "Lege zuerst Teams an");
+      if (!teams?.length) throw new HttpError(400, "Create teams first");
       const assignment = shuffle(players ?? []).map((p, i) => ({ id: p.id as string, team_id: teams[i % teams.length].id as string }));
       for (const row of assignment) {
         const { error } = await db.from("players").update({ team_id: row.team_id }).eq("id", row.id).eq("event_id", eventId);
@@ -384,7 +384,7 @@ export async function executeAdminAction(db: Db, eventId: string, a: AdminAction
       assertDb(error);
       const list = (bars ?? []) as Pick<BarRow, "id" | "position">[];
       const i = list.findIndex((b) => b.id === a.barId);
-      if (i < 0) throw new HttpError(404, "Bar nicht gefunden");
+      if (i < 0) throw new HttpError(404, "Bar not found");
       const j = a.direction === "up" ? i - 1 : i + 1;
       if (j < 0 || j >= list.length) return null;
       [list[i], list[j]] = [list[j], list[i]];
@@ -460,7 +460,7 @@ export async function executeAdminAction(db: Db, eventId: string, a: AdminAction
 
     case "addPenalty": {
       if ((a.playerId === null) === (a.teamId === null)) {
-        throw new HttpError(400, "Genau ein Spieler oder ein Team angeben");
+        throw new HttpError(400, "Choose exactly one player or one team");
       }
       if (a.playerId) await loadOwned(db, "players", eventId, a.playerId);
       if (a.teamId) await loadOwned(db, "teams", eventId, a.teamId);
@@ -473,7 +473,7 @@ export async function executeAdminAction(db: Db, eventId: string, a: AdminAction
         label ??= type.name;
         value ??= type.strokes;
       }
-      if (!label || value === undefined) throw new HttpError(400, "Bezeichnung und Wert fehlen");
+      if (!label || value === undefined) throw new HttpError(400, "Label and value are required");
 
       const row = {
         id: a.id,

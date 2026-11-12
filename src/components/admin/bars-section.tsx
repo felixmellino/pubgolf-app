@@ -34,28 +34,28 @@ function BarSheet({ bar, onClose }: { bar: BarRow | "new"; onClose: () => void }
   const payload = { ...form, name: form.name.trim(), maps_url: form.maps_url.trim() };
 
   return (
-    <Sheet open onClose={onClose} title={editing ? "Bar bearbeiten" : "Bar hinzufügen"}>
+    <Sheet open onClose={onClose} title={editing ? "Edit bar" : "Add bar"}>
       <div className="space-y-5">
         <Field label="Name" value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={60} autoFocus={!editing} />
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-[15px]">Par</p>
-            <p className="text-xs text-muted">Schlucke für das Getränk</p>
+            <p className="text-xs text-muted">Sips for the drink</p>
           </div>
           <Stepper label="Par" value={form.par} onChange={(v) => set("par", v ?? 1)} min={1} max={20} />
         </div>
-        <Field label="Drink-Vorgabe" placeholder="z. B. 0,3 Bier" value={form.drink} onChange={(e) => set("drink", e.target.value)} maxLength={60} />
-        <Field label="Adresse" value={form.address} onChange={(e) => set("address", e.target.value)} maxLength={200} autoComplete="street-address" />
+        <Field label="Drink" placeholder="e.g. Half pint of lager" value={form.drink} onChange={(e) => set("drink", e.target.value)} maxLength={60} />
+        <Field label="Address" value={form.address} onChange={(e) => set("address", e.target.value)} maxLength={200} autoComplete="street-address" />
         <Field
-          label="Maps-Link (optional)"
+          label="Maps link (optional)"
           type="url"
           inputMode="url"
           placeholder="https://maps.google.com/…"
           value={form.maps_url}
           onChange={(e) => set("maps_url", e.target.value)}
-          hint="Ohne Link wird automatisch nach der Adresse gesucht."
+          hint="Without a link, the address is searched automatically."
         />
-        <TextArea label="Notiz (optional)" value={form.note} onChange={(e) => set("note", e.target.value)} maxLength={300} className="[&_textarea]:min-h-20" />
+        <TextArea label="Note (optional)" value={form.note} onChange={(e) => set("note", e.target.value)} maxLength={300} className="[&_textarea]:min-h-20" />
         <Button
           variant="primary"
           block
@@ -66,22 +66,22 @@ function BarSheet({ bar, onClose }: { bar: BarRow | "new"; onClose: () => void }
             )
           }
         >
-          Speichern
+          Save
         </Button>
         {editing &&
           (confirmDelete ? (
             <div className="rounded-xl border border-danger/30 p-4">
-              <p className="text-sm text-muted">Bar inklusive aller Scores an dieser Station löschen?</p>
+              <p className="text-sm text-muted">Delete this bar including all its scores?</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <Button onClick={() => setConfirmDelete(false)}>Abbrechen</Button>
+                <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
                 <Button variant="danger" disabled={busy} onClick={() => run(() => runAdmin({ action: "deleteBar", barId: editing.id }))}>
-                  Löschen
+                  Delete
                 </Button>
               </div>
             </div>
           ) : (
             <Button variant="ghost" block onClick={() => setConfirmDelete(true)}>
-              Bar löschen
+              Delete bar
             </Button>
           ))}
       </div>
@@ -104,10 +104,10 @@ export function BarsSection() {
           </Button>
         }
       >
-        Route · {bars.length} Bars · Par {totalPar}
+        Route · {bars.length} bars · par {totalPar}
       </SectionTitle>
       {bars.length === 0 ? (
-        <Empty>Lege die Bars in der Reihenfolge der Route an.</Empty>
+        <Empty>Add the bars in route order.</Empty>
       ) : (
         <Card className="divide-y divide-line">
           {bars.map((bar, i) => {
@@ -126,7 +126,7 @@ export function BarsSection() {
                   </span>
                 </button>
                 <IconButton
-                  label={current ? "Aktuelle Bar" : "Als aktuelle Bar setzen"}
+                  label={current ? "Current bar" : "Set as current bar"}
                   onClick={() => submit({ action: "setCurrentBar", barId: bar.id })}
                   className={current ? "bg-accent text-accent-ink" : undefined}
                   aria-pressed={current}
@@ -136,7 +136,7 @@ export function BarsSection() {
                 <div className="flex flex-col">
                   <button
                     type="button"
-                    aria-label={`${bar.name} nach oben`}
+                    aria-label={`Move ${bar.name} up`}
                     disabled={i === 0}
                     onClick={() => void runAdmin({ action: "moveBar", barId: bar.id, direction: "up" })}
                     className="flex h-7 w-11 items-center justify-center text-muted disabled:opacity-20"
@@ -145,7 +145,7 @@ export function BarsSection() {
                   </button>
                   <button
                     type="button"
-                    aria-label={`${bar.name} nach unten`}
+                    aria-label={`Move ${bar.name} down`}
                     disabled={i === bars.length - 1}
                     onClick={() => void runAdmin({ action: "moveBar", barId: bar.id, direction: "down" })}
                     className="flex h-7 w-11 items-center justify-center text-muted disabled:opacity-20"
@@ -158,7 +158,7 @@ export function BarsSection() {
           })}
         </Card>
       )}
-      <p className="mt-3 text-xs text-faint">Pin-Symbol setzt die aktuelle Bar – alle sehen live, wo es gerade ist.</p>
+      <p className="mt-3 text-xs text-faint">The pin sets the current bar – everyone sees live where you are.</p>
       {edit !== null && <BarSheet bar={edit} onClose={() => setEdit(null)} />}
     </div>
   );
