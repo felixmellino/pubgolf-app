@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { useIsClient } from "@/lib/use-is-client";
-import { adminLink, removeAdminSession } from "@/lib/storage";
+import { adminLink, forgetEvent, removeAdminSession } from "@/lib/storage";
 import type { EventStatus } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
 import { ShareIcon } from "../icons";
@@ -189,6 +189,63 @@ function SettingsCard() {
   );
 }
 
+function DeleteCard() {
+  const { event } = useSnapshot();
+  const { runAdmin } = useEvent();
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const matches = code.trim().toUpperCase() === event.join_code;
+
+  return (
+    <Card className="p-5">
+      <p className="font-semibold">Delete event</p>
+      <p className="mt-1 text-sm text-muted">Removes this event with all teams, scores, penalties and photos for everyone. This can’t be undone.</p>
+      <Button variant="danger" block className="mt-4" onClick={() => setOpen(true)}>
+        Delete event
+      </Button>
+      <Sheet open={open} onClose={() => !busy && setOpen(false)} title="Delete this event?">
+        <p className="text-sm text-muted">
+          “{event.name}” and everything in it will be gone for everyone. Type the join code{" "}
+          <span className="tabular font-semibold text-text">{event.join_code}</span> to confirm.
+        </p>
+        <Field
+          className="mt-4"
+          label="Join code"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          autoCapitalize="characters"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={6}
+        />
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <Button disabled={busy} onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            disabled={!matches || busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await runAdmin({ action: "deleteEvent", confirmCode: code.trim() });
+                forgetEvent(event.join_code);
+                // Full reload so no cached state of the deleted event survives.
+                window.location.replace("/?home=1");
+              } catch {
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? "Deleting…" : "Delete forever"}
+          </Button>
+        </div>
+      </Sheet>
+    </Card>
+  );
+}
+
 export function EventSection() {
   return (
     <div>
@@ -199,6 +256,8 @@ export function EventSection() {
       <SettingsCard />
       <SectionTitle>Access</SectionTitle>
       <AdminKeyCard />
+      <SectionTitle>Danger zone</SectionTitle>
+      <DeleteCard />
     </div>
   );
 }

@@ -44,6 +44,8 @@ export const adminActionSchema = z.discriminatedUnion("action", [
     event_date: z.iso.date().optional(),
   }),
   z.object({ action: z.literal("setStatus"), status: z.enum(["setup", "live", "finished"]) }),
+  /** Permanently deletes the event and everything in it. Requires typing the join code. */
+  z.object({ action: z.literal("deleteEvent"), confirmCode: z.string().trim().max(20) }),
   z.object({ action: z.literal("setCurrentBar"), barId: id.nullable() }),
 
   z.object({ action: z.literal("createTeam"), name: name(40), color: teamColor.optional(), playerIds: playerIds.optional() }),
@@ -223,6 +225,14 @@ function shuffle<T>(items: T[]): T[] {
 
 export async function executeAdminAction(db: Db, eventId: string, a: AdminAction): Promise<unknown> {
   const event = await loadEvent(db, eventId);
+
+  if (a.action === "deleteEvent") {
+    if (a.confirmCode.toUpperCase() !== event.join_code) throw new HttpError(400, "Join code doesn't match");
+    // Cascades to secrets, teams, players, bars, scores, penalties, claims, photos and the audit log.
+    const { error } = await db.from("events").delete().eq("id", eventId);
+    assertDb(error);
+    return null;
+  }
 
   // A finished event is a read-only archive; only reopening is allowed.
   if (event.status === "finished" && !(a.action === "setStatus" && a.status !== "finished")) {

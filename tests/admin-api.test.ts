@@ -255,6 +255,24 @@ describe("player photos", () => {
   });
 });
 
+describe("deleting an event", () => {
+  it("requires the admin token of that event", async () => {
+    expect((await call(EVENT_A, { action: "deleteEvent", confirmCode: "ABC234" })).status).toBe(401);
+    expect((await call(EVENT_A, { action: "deleteEvent", confirmCode: "ABC234" }, { authorization: `Bearer ${tokenB}` })).status).toBe(403);
+    expect(fake.db.tables.events).toHaveLength(2);
+  });
+
+  it("requires the matching join code, then deletes (also when finished)", async () => {
+    fake.db.tables.events[0].join_code = "ABC234";
+    fake.db.tables.events[0].status = "finished";
+    const auth = { authorization: `Bearer ${tokenA}` };
+    expect((await call(EVENT_A, { action: "deleteEvent", confirmCode: "WRONG1" }, auth)).status).toBe(400);
+    expect(fake.db.tables.events).toHaveLength(2);
+    expect((await call(EVENT_A, { action: "deleteEvent", confirmCode: "abc234" }, auth)).status).toBe(200);
+    expect(fake.db.tables.events.map((e) => e.id)).toEqual([EVENT_B]);
+  });
+});
+
 describe("admin session lookup", () => {
   function session(token: string) {
     return sessionPOST(

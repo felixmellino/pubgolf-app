@@ -95,6 +95,25 @@ export function getLastEvent(): string | null {
   return read<string | null>(LAST_EVENT_KEY, null);
 }
 
+/** Forget everything this device stored about an event (after it was deleted). */
+export function forgetEvent(joinCode: string): void {
+  const code = joinCode.toUpperCase();
+  if (getLastEvent() === code) {
+    try {
+      window.localStorage.removeItem(LAST_EVENT_KEY);
+    } catch {
+      // ignore
+    }
+  }
+  const session = getAdminSessionByCode(code);
+  if (session) removeAdminSession(session.eventId);
+  try {
+    window.localStorage.removeItem(SNAPSHOT_PREFIX + code);
+  } catch {
+    // ignore
+  }
+}
+
 export function setLastEvent(joinCode: string): void {
   write(LAST_EVENT_KEY, joinCode.toUpperCase());
 }

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { forgetEvent } from "@/lib/storage";
 import { CharacterPicker } from "./character-picker";
 import { useEvent } from "./event-provider";
 import { CloudOffIcon, FlagIcon, GridIcon, PlusIcon, RouteIcon, ShieldIcon, TrophyIcon, WarningIcon } from "./icons";
@@ -151,6 +152,12 @@ function BottomNav() {
   );
 }
 
+/** A deleted (or mistyped) event: drop what this device remembered about it. */
+function ForgetStale({ code }: { code: string }) {
+  useEffect(() => forgetEvent(code), [code]);
+  return null;
+}
+
 function CenterMessage({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col items-center justify-center gap-4 px-6 text-center">
@@ -174,6 +181,7 @@ export function EventShell({ children }: { children: ReactNode }) {
   if (state === "not-found") {
     return (
       <CenterMessage title="Event not found">
+        <ForgetStale code={code} />
         <p className="text-muted">
           There is no event with code <span className="tabular font-bold text-text">{code}</span>.
         </p>

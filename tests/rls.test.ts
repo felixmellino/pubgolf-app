@@ -178,6 +178,16 @@ describe("schema guarantees", () => {
   });
 });
 
+describe("deleting an event", () => {
+  it("cascades to every table that belongs to it", async () => {
+    await asRole("service_role", () => db.exec(`delete from events where id = '${ids.event}'`));
+    for (const table of ["event_secrets", "teams", "players", "bars", "scores", "penalty_types", "penalty_log", "audit_log", "player_claims", "player_photos"]) {
+      const res = await db.query<{ n: number }>(`select count(*)::int as n from ${table}`);
+      expect([table, res.rows[0].n]).toEqual([table, 0]);
+    }
+  });
+});
+
 describe("project without automatic API grants (newer Supabase default)", () => {
   it("migrations alone give the server write access and clients read-only access", async () => {
     const fresh = new PGlite();
