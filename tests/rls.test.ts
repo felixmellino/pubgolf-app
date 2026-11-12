@@ -173,3 +173,31 @@ describe("schema guarantees", () => {
     expect(res.rows).toEqual([{ strokes: 5 }]);
   });
 });
+
+describe("project without automatic API grants (newer Supabase default)", () => {
+  it("migrations alone give the server write access and clients read-only access", async () => {
+    const fresh = new PGlite();
+    await fresh.exec(`
+      create role anon nologin noinherit;
+      create role authenticated nologin noinherit;
+      create role service_role nologin noinherit bypassrls;
+      create publication supabase_realtime;
+    `);
+    for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort()) {
+      await fresh.exec(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
+    }
+    await fresh.exec("set role service_role");
+    await fresh.exec(`insert into events (id, name, event_date, join_code) values ('${ids.event}', 'T', '2026-12-01', 'ABC234')`);
+    await fresh.exec(`insert into event_secrets (event_id, admin_token_hash) values ('${ids.event}', '${"c".repeat(64)}')`);
+    await fresh.exec(`insert into audit_log (event_id, action, entity) values ('${ids.event}', 'x', 'y')`);
+    await fresh.exec("reset role");
+
+    await fresh.exec("set role anon");
+    const read = await fresh.query<{ n: number }>("select count(*)::int as n from events");
+    expect(read.rows[0].n).toBe(1);
+    await expect(fresh.exec("select * from event_secrets")).rejects.toThrow(/permission denied/);
+    await expect(fresh.exec("update events set name = 'x'")).rejects.toThrow(/permission denied/);
+    await fresh.exec("reset role");
+    await fresh.close();
+  });
+});
