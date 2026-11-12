@@ -43,6 +43,9 @@ Mobile-first PWA für einen Pubgolf-Abend. Genau ein Admin pro Event verwaltet a
 - **A8 Realtime:** Jede Änderung löst beim Client ein Neuladen des (kleinen) Event-Snapshots aus, statt einzelne Diffs anzuwenden. Robust und für < 50 Spieler schnell genug.
 - **A9 Sichtbarkeit:** Alle Events sind für anon lesbar (wer die UUID/den Code kennt, sieht es). Das Audit-Log ist ebenfalls lesbar – Transparenz unter Freunden.
 - **A10 Audit-Log:** Jede Admin-Schreibaktion schreibt einen Eintrag mit `action`, Ziel und Vorher/Nachher-Werten.
+- **A12 Realtime-Fallback:** Ist die Realtime-Verbindung nicht aufgebaut, pollt der Client alle 5 s (sonst alle 30 s als Sicherheitsnetz). So bleibt „innerhalb weniger Sekunden“ auch ohne WebSocket erfüllt.
+- **A13 Lokaler Mock:** `scripts/mock-supabase.mjs` ersetzt Supabase für lokales Durchklicken (PGlite + echte Migrationen). Kein Auth/RLS, kein Realtime – nur Entwicklung.
+- **A14 Optimistische Anzeige:** Admin-Eingaben erscheinen sofort (lokal überlagert) und werden durch den Server-Stand ersetzt, sobald ein danach geladener Snapshot eintrifft.
 - **A11 Rate-Limiting:** Keins. Admin-Tokens haben 256 Bit Entropie, Brute-Force ist ausgeschlossen. Self-Join ist begrenzt (Namenslänge, max. 100 Spieler pro Event).
 
 ## Phasen
@@ -53,5 +56,5 @@ Mobile-first PWA für einen Pubgolf-Abend. Genau ein Admin pro Event verwaltet a
 - (d) Info-Screen mit Strafenkatalog
 - (e) Offline-Queue + PWA
 - (f) Abschluss / Siegerehrung
-- (g) Politur, Vercel-Deploy
+- (g) Politur, Deploy-Doku (Vercel-Deploy selbst erfolgt durch den Nutzer, siehe README)
 - Phase 2 (später): Challenges/Minispiele, Aktivitäts-Feed, Fotos, Ergebnis-Karte, Jahresarchiv
