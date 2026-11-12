@@ -316,7 +316,7 @@ export async function executeAdminAction(db: Db, eventId: string, a: AdminAction
         .order("position", { ascending: false })
         .limit(1)
         .maybeSingle();
-      const { action: _action, ...fields } = a;
+      const fields = pick(a, ["name", "address", "maps_url", "par", "drink", "note"]);
       const { data, error } = await db
         .from("bars")
         .insert({ ...fields, event_id: eventId, position: ((last?.position as number | undefined) ?? 0) + 1 })
