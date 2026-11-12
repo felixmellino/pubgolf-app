@@ -14,7 +14,15 @@ function timeLabel(ms: number): string {
 }
 
 function ConnectionBadge() {
-  const { live, syncedAt, snapshot } = useEvent();
+  const { live, syncedAt, snapshot, admin, queue } = useEvent();
+  const pending = queue.pending.length;
+  if (admin && pending > 0) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 px-2.5 py-1 text-xs text-accent">
+        <span className="tabular">{pending}</span> ausstehend
+      </span>
+    );
+  }
   if (snapshot?.event.status === "finished") return null;
   if (live === "offline") {
     return (
@@ -27,7 +35,7 @@ function ConnectionBadge() {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-muted" title="Live verbunden">
       <span className={cx("relative inline-flex size-1.5 rounded-full bg-text", live === "live" && "animate-pulse")} />
-      {live === "live" ? "Live" : "Verbinde…"}
+      {live === "live" ? "Live" : live === "polling" ? "Online" : "Verbinde…"}
     </span>
   );
 }
