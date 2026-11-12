@@ -60,6 +60,10 @@ export async function claimPlayer(eventId: string, playerId: string, deviceToken
   return { ok: false, status: res.status, error: json.error ?? `Error ${res.status}`, playerId: json.playerId };
 }
 
+export function searchPlaces(eventId: string, token: string, q: string, near: { lat: number; lng: number } | null) {
+  return postJson<{ results: import("./places").PlaceResult[] }>(`/api/events/${eventId}/places`, { q, near }, token);
+}
+
 export function resolveAdminToken(token: string) {
   return postJson<{ eventId: string; joinCode: string; name: string }>("/api/admin/session", { token });
 }

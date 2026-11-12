@@ -1,10 +1,91 @@
 "use client";
 
 import { useState } from "react";
+import { searchPlaces } from "@/lib/admin-api";
+import { hasCoords } from "@/lib/format";
+import type { PlaceResult } from "@/lib/places";
 import type { BarRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
 import { ChevronDownIcon, ChevronUpIcon, EditIcon, PinIcon, PlusIcon } from "../icons";
 import { Button, Card, Empty, Field, IconButton, SectionTitle, Sheet, TextArea, cx } from "../ui";
+
+const KIND_LABEL: Record<string, string> = { bar: "Bar", pub: "Pub", biergarten: "Beer garden", nightclub: "Club", restaurant: "Restaurant", cafe: "Café" };
+
+/** OpenStreetMap search: pick a place to fill name, address and map position. */
+function PlaceSearch({ onPick }: { onPick: (p: PlaceResult) => void }) {
+  const { admin } = useEvent();
+  const { bars } = useSnapshot();
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState<PlaceResult[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Prefer results near the bars already on the route.
+  const located = bars.filter(hasCoords);
+  const near = located.length
+    ? { lat: located.reduce((s, b) => s + b.lat, 0) / located.length, lng: located.reduce((s, b) => s + b.lng, 0) / located.length }
+    : null;
+
+  async function run(e?: React.FormEvent) {
+    e?.preventDefault();
+    if (!admin || q.trim().length < 2) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await searchPlaces(admin.eventId, admin.token, q.trim(), near);
+      setResults(res.results);
+    } catch (err) {
+      setError((err as Error).message);
+      setResults(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="rounded-2xl bg-surface-2 p-3">
+      <form onSubmit={run} className="flex gap-2">
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search bar, e.g. Molly Malones Berlin"
+          enterKeyHint="search"
+          className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-[16px] outline-none focus:border-text"
+        />
+        <Button type="submit" variant="dark" className="min-h-11 px-4 text-sm" disabled={busy || q.trim().length < 2}>
+          {busy ? "…" : "Search"}
+        </Button>
+      </form>
+      {error && <p className="mt-2 text-xs text-danger">{error}</p>}
+      {results && results.length === 0 && <p className="mt-2 text-xs text-muted">Nothing found. Try adding the city, or enter the bar by hand.</p>}
+      {results && results.length > 0 && (
+        <ul className="mt-2 max-h-60 divide-y divide-line overflow-y-auto rounded-xl bg-surface">
+          {results.map((r) => (
+            <li key={r.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  onPick(r);
+                  setResults(null);
+                  setQ("");
+                }}
+                className="flex w-full items-start gap-2 px-3 py-2.5 text-left active:bg-surface-2"
+              >
+                <PinIcon size={16} className="mt-0.5 shrink-0 text-muted" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{r.name}</span>
+                  <span className="block truncate text-xs text-muted">{r.address || "No address"}</span>
+                </span>
+                {KIND_LABEL[r.kind] && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted">{KIND_LABEL[r.kind]}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-[11px] text-faint">Search data © OpenStreetMap contributors</p>
+    </div>
+  );
+}
 
 function BarSheet({ bar, onClose }: { bar: BarRow | "new"; onClose: () => void }) {
   const { runAdmin } = useEvent();
@@ -15,6 +96,8 @@ function BarSheet({ bar, onClose }: { bar: BarRow | "new"; onClose: () => void }
     maps_url: editing?.maps_url ?? "",
     drink: editing?.drink ?? "",
     note: editing?.note ?? "",
+    lat: editing && hasCoords(editing) ? editing.lat : null,
+    lng: editing && hasCoords(editing) ? editing.lng : null,
   });
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -35,6 +118,17 @@ function BarSheet({ bar, onClose }: { bar: BarRow | "new"; onClose: () => void }
   return (
     <Sheet open onClose={onClose} title={editing ? "Edit bar" : "Add bar"}>
       <div className="space-y-5">
+        <PlaceSearch
+          onPick={(p) => setForm((f) => ({ ...f, name: p.name.slice(0, 60), address: p.address.slice(0, 200), lat: p.lat, lng: p.lng }))}
+        />
+        {form.lat !== null && (
+          <p className="-mt-2 flex items-center gap-1.5 text-xs text-brand">
+            <PinIcon size={14} /> On the map
+            <button type="button" className="ml-1 text-muted underline" onClick={() => setForm((f) => ({ ...f, lat: null, lng: null }))}>
+              remove
+            </button>
+          </p>
+        )}
         <Field label="Name" value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={60} autoFocus={!editing} />
         <Field label="Drink" placeholder="e.g. Half pint of lager" value={form.drink} onChange={(e) => set("drink", e.target.value)} maxLength={60} />
         <Field label="Address" value={form.address} onChange={(e) => set("address", e.target.value)} maxLength={200} autoComplete="street-address" />

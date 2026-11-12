@@ -35,6 +35,8 @@ const barBase = z.object({
   par: z.number().int().min(1).max(20),
   drink: text(60),
   note: text(300),
+  lat: z.number().min(-90).max(90).nullable(),
+  lng: z.number().min(-180).max(180).nullable(),
 });
 
 export const adminActionSchema = z.discriminatedUnion("action", [
@@ -93,7 +95,10 @@ export const adminActionSchema = z.discriminatedUnion("action", [
       par: barBase.shape.par.default(3),
       drink: barBase.shape.drink.default(""),
       note: barBase.shape.note.default(""),
-    }),
+      lat: barBase.shape.lat.default(null),
+      lng: barBase.shape.lng.default(null),
+    })
+    .refine((b) => (b.lat === null) === (b.lng === null), "Set both coordinates or none"),
   barBase.partial().extend({ action: z.literal("updateBar"), barId: id }),
   z.object({ action: z.literal("deleteBar"), barId: id }),
   z.object({ action: z.literal("moveBar"), barId: id, direction: z.enum(["up", "down"]) }),
@@ -403,7 +408,7 @@ export async function executeAdminAction(db: Db, eventId: string, a: AdminAction
         .order("position", { ascending: false })
         .limit(1)
         .maybeSingle();
-      const fields = pick(a, ["name", "address", "maps_url", "par", "drink", "note"]);
+      const fields = pick(a, ["name", "address", "maps_url", "par", "drink", "note", "lat", "lng"]);
       const { data, error } = await db
         .from("bars")
         .insert({ ...fields, event_id: eventId, position: ((last?.position as number | undefined) ?? 0) + 1 })
@@ -418,7 +423,10 @@ export async function executeAdminAction(db: Db, eventId: string, a: AdminAction
 
     case "updateBar": {
       const before = await loadOwned<BarRow>(db, "bars", eventId, a.barId);
-      const patch = pick(a, ["name", "address", "maps_url", "par", "drink", "note"]);
+      if ((a.lat === undefined) !== (a.lng === undefined) || (a.lat === null) !== (a.lng === null)) {
+        throw new HttpError(400, "Set both coordinates or none");
+      }
+      const patch = pick(a, ["name", "address", "maps_url", "par", "drink", "note", "lat", "lng"]);
       if (Object.keys(patch).length === 0) return null;
       const { error } = await db.from("bars").update(patch).eq("id", a.barId).eq("event_id", eventId);
       assertDb(error);

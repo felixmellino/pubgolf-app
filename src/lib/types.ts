@@ -52,6 +52,9 @@ export interface BarRow {
   par: number;
   drink: string;
   note: string;
+  /** From the map search; null if the bar was entered by hand. */
+  lat: number | null;
+  lng: number | null;
   created_at: string;
 }
 

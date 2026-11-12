@@ -1,9 +1,16 @@
 "use client";
 
-import { mapsHref } from "@/lib/format";
+import dynamic from "next/dynamic";
+import { hasCoords, mapsHref } from "@/lib/format";
 import { useSnapshot } from "../event-provider";
 import { CheckIcon, PinIcon } from "../icons";
 import { Empty, PageTitle, cx } from "../ui";
+
+// Leaflet needs the browser (window), so the map is loaded client-side only.
+const RouteMap = dynamic(() => import("../route-map"), {
+  ssr: false,
+  loading: () => <div className="h-[260px] animate-pulse rounded-[var(--radius-card)] bg-surface-2" />,
+});
 
 export function RouteView() {
   const { bars, event } = useSnapshot();
@@ -12,6 +19,11 @@ export function RouteView() {
   return (
     <div>
       <PageTitle eyebrow={`${bars.length} stops`}>Route</PageTitle>
+      {bars.some(hasCoords) && (
+        <div className="mb-6">
+          <RouteMap bars={bars} currentId={event.status === "finished" ? null : event.current_bar_id} />
+        </div>
+      )}
       {bars.length === 0 ? (
         <Empty>The route is still being planned.</Empty>
       ) : (

@@ -12,6 +12,7 @@ vi.mock("@/lib/server/supabase-admin", () => ({ getAdminDb: () => fake.db.client
 const { POST: adminPOST } = await import("@/app/api/events/[eventId]/admin/route");
 const { POST: sessionPOST } = await import("@/app/api/admin/session/route");
 const { POST: claimPOST } = await import("@/app/api/events/[eventId]/claim/route");
+const { POST: placesPOST } = await import("@/app/api/events/[eventId]/places/route");
 
 const EVENT_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const EVENT_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -252,6 +253,67 @@ describe("player photos", () => {
     ]) {
       expect((await call(EVENT_A, { action: "setPlayerPhoto", playerId: PLAYER, ...body }, auth())).status).toBe(400);
     }
+  });
+});
+
+describe("bar coordinates", () => {
+  const auth = () => ({ authorization: `Bearer ${tokenA}` });
+
+  it("stores coordinates from the map search", async () => {
+    const res = await call(EVENT_A, { action: "createBar", name: "Molly", lat: 52.52, lng: 13.405 }, auth());
+    expect(res.status).toBe(200);
+    expect(fake.db.tables.bars.find((b) => b.name === "Molly")).toMatchObject({ lat: 52.52, lng: 13.405 });
+  });
+
+  it("rejects half or out-of-range coordinates", async () => {
+    for (const body of [
+      { action: "createBar", name: "X", lat: 52.5 },
+      { action: "createBar", name: "X", lat: 99, lng: 13 },
+      { action: "updateBar", barId: BAR, lng: 13.4 },
+      { action: "updateBar", barId: BAR, lat: 52.5, lng: null },
+    ]) {
+      expect((await call(EVENT_A, body, auth())).status).toBe(400);
+    }
+  });
+
+  it("can clear coordinates", async () => {
+    const res = await call(EVENT_A, { action: "updateBar", barId: BAR, lat: null, lng: null }, auth());
+    expect(res.status).toBe(200);
+    expect(fake.db.tables.bars[0]).toMatchObject({ lat: null, lng: null });
+  });
+});
+
+describe("place search proxy", () => {
+  function search(body: unknown, headers: Record<string, string> = {}) {
+    return placesPOST(
+      new Request(`http://test/api/events/${EVENT_A}/places`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ eventId: EVENT_A }) },
+    );
+  }
+
+  it("is admin-only and never calls out without a valid token", async () => {
+    const spy = vi.spyOn(globalThis, "fetch");
+    expect((await search({ q: "Molly" })).status).toBe(401);
+    expect((await search({ q: "Molly" }, { authorization: `Bearer ${tokenB}` })).status).toBe(403);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it("falls back to Nominatim when Photon fails", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("photon")) throw new Error("timeout");
+      return Response.json([{ osm_type: "node", osm_id: 1, lat: "52.5", lon: "13.4", type: "pub", name: "The Pub", address: { city: "Berlin" } }]);
+    });
+    const res = await search({ q: "fallback test pub" }, { authorization: `Bearer ${tokenA}` });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ data: { results: [{ name: "The Pub", lat: 52.5, lng: 13.4, kind: "pub" }] } });
+    expect(spy.mock.calls.map(([u]) => new URL(String(u)).host)).toEqual(["photon.komoot.io", "nominatim.openstreetmap.org"]);
+    spy.mockRestore();
   });
 });
 

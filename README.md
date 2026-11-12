@@ -20,7 +20,7 @@ Anforderungen, Annahmen und Scoring-Regeln: [SPEC.md](SPEC.md).
 | --- | --- |
 | Event & Beitritt | Event mit Name und Datum, gespielt wird im Team-Modus. Vorkonfigurierte Spieler (`src/lib/roster.ts`); jedes Gerät wählt einmalig seinen Charakter. |
 | Teams | Admin legt Teams an und wählt dabei Farbe und Spieler direkt aus (oder verteilt zufällig). Fotos pro Charakter hochladen. |
-| Route | Geordnete Bars mit Adresse/Maps-Link, Par, Drink-Vorgabe, Notiz. Admin setzt die aktuelle Bar – alle sehen live „Jetzt“ und „Als Nächstes“. |
+| Route | Karte (OpenStreetMap) mit nummerierten Pins und Linie in Routen-Reihenfolge; Admin sucht Bars beim Anlegen per OSM-Suche (Name, Adresse, Position werden übernommen). Admin setzt die aktuelle Bar – alle sehen sie live. |
 | Scorecard | Spieler × Bars, nach Teams gruppiert, passt aufs Handy ohne seitliches Scrollen. |
 | Enter (Admin) | Eigener Tab: Admin trägt pro Bar Schlucke mit großen +/−-Steppern ein und vergibt Strafen pro Spieler oder Team. |
 | Leaderboard | Rangliste nach Schlucken (wenigste gewinnen) mit Balken, Team antippen zeigt die Spieler; Verlaufs-Chart pro Bar – live und animiert. Kein Par. |
@@ -89,7 +89,7 @@ Der Mock prüft keine Keys (also auch kein RLS) und hat kein Realtime – die Ap
 | `NEXT_PUBLIC_SUPABASE_URL` | Browser + Server | Supabase-Projekt-URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser + Server | Öffentlicher Anon-/Publishable-Key (nur Lesen, abgesichert per RLS) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **nur Server, geheim** | Service-Role-/Secret-Key für admin-geprüfte Schreibzugriffe. Niemals committen, niemals mit `NEXT_PUBLIC_` versehen |
-| `NEXT_PUBLIC_APP_URL` | Browser + Server | Öffentliche Basis-URL (Fallback für Links; im Browser wird die aktuelle Domain genutzt) |
+| `NEXT_PUBLIC_APP_URL` | Browser + Server | Öffentliche Basis-URL (Fallback für Links; wird außerdem im User-Agent der OSM-Bar-Suche mitgeschickt – bitte setzen) |
 | `EVENT_CREATION_CODE` | nur Server, optional | Wenn gesetzt, braucht man diesen Code, um ein neues Event anzulegen |
 
 Secrets gehören ausschließlich in `.env.local` (per `.gitignore` ausgeschlossen) bzw. in die Umgebungsvariablen des Hostings.

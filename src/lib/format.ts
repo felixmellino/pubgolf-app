@@ -1,8 +1,15 @@
 import type { BarRow } from "./types";
 
+/** True if the bar has usable coordinates (tolerates older cached data without the fields). */
+export function hasCoords<T extends Pick<BarRow, "lat" | "lng">>(bar: T): bar is T & { lat: number; lng: number } {
+  return typeof bar.lat === "number" && typeof bar.lng === "number" && Number.isFinite(bar.lat) && Number.isFinite(bar.lng);
+}
+
 /** Explicit maps link, otherwise a maps search for the address. */
-export function mapsHref(bar: Pick<BarRow, "maps_url" | "address" | "name">): string | null {
+export function mapsHref(bar: Pick<BarRow, "maps_url" | "address" | "name" | "lat" | "lng">): string | null {
   if (bar.maps_url) return bar.maps_url;
+  // Exact position from the map search: opens Google/Apple Maps with directions available.
+  if (hasCoords(bar)) return `https://www.google.com/maps/search/?api=1&query=${bar.lat},${bar.lng}`;
   if (!bar.address) return null;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${bar.name}, ${bar.address}`)}`;
 }
