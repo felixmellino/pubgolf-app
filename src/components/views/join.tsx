@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { joinEvent } from "@/lib/admin-api";
 import { NotFoundError, findEventByCode } from "@/lib/snapshot";
+import { formatEventDate } from "@/lib/format";
 import { getMe, setLastEvent, setMe } from "@/lib/storage";
 import { getBrowserDb } from "@/lib/supabase-browser";
 import type { EventRow, PlayerRow } from "@/lib/types";
@@ -75,7 +76,7 @@ export function JoinView({ code }: { code: string }) {
   }
 
   const canJoin = event.allow_self_join && event.status !== "finished";
-  const dateLabel = new Date(`${event.event_date}T12:00:00`).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+  const dateLabel = formatEventDate(event.event_date, { weekday: "long", day: "numeric", month: "long" });
 
   return (
     <main className="mx-auto w-full max-w-md px-6 pb-12 pt-[max(3rem,env(safe-area-inset-top))]">

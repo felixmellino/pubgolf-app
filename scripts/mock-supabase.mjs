@@ -23,7 +23,8 @@ const MIGRATIONS = join(process.cwd(), "supabase", "migrations");
 const IDENT = /^[a-z_][a-z0-9_]*$/;
 
 const fresh = !existsSync(DATA_DIR);
-const db = new PGlite(DATA_DIR);
+// Return DATE columns as "YYYY-MM-DD" strings like PostgREST does (not JS Date objects).
+const db = new PGlite(DATA_DIR, { parsers: { 1082: (v) => v } });
 if (fresh) {
   await db.exec(`
     create role anon nologin noinherit;

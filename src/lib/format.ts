@@ -23,6 +23,12 @@ export function formatStrokesDelta(n: number): string {
   return n > 0 ? `+${n}` : `−${Math.abs(n)}`;
 }
 
+/** Formats a DATE column ("YYYY-MM-DD"; tolerates full ISO timestamps) in German. */
+export function formatEventDate(value: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" }): string {
+  const d = new Date(`${value.slice(0, 10)}T12:00:00`);
+  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString("de-DE", opts);
+}
+
 export function timeOf(iso: string): string {
   return new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 }

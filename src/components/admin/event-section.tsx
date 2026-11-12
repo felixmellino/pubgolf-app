@@ -159,9 +159,9 @@ function SettingsCard() {
   const { runAdmin } = useEvent();
   const toast = useToast();
   const [name, setName] = useState(event.name);
-  const [date, setDate] = useState(event.event_date);
+  const [date, setDate] = useState(event.event_date.slice(0, 10));
   const [busy, setBusy] = useState(false);
-  const dirty = name.trim() !== event.name || date !== event.event_date;
+  const dirty = name.trim() !== event.name || date !== event.event_date.slice(0, 10);
 
   return (
     <Card className="space-y-5 p-5">
