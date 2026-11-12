@@ -1,0 +1,57 @@
+# Pubgolf-App – Spezifikation
+
+Kurzfassung der Anforderungen plus alle getroffenen Annahmen. Bei Widersprüchen gilt dieses Dokument.
+
+## Ziel
+
+Mobile-first PWA für einen Pubgolf-Abend. Genau ein Admin pro Event verwaltet alles und trägt alle Scores ein. Alle anderen sehen live Leaderboard, Scorecard, Route und Infos – rein lesend.
+
+## Rollen & Sicherheit
+
+| Rolle | Kann | Wie |
+| --- | --- | --- |
+| Admin | Event, Bars, Teams, Spieler, Strafenkatalog, Scores, Strafen/Boni, Status | Admin-Token im `Authorization: Bearer`-Header an `POST /api/events/:id/admin` |
+| Teilnehmer | Lesen, Realtime-Abo, sich selbst als Spieler eintragen (siehe A3) | Supabase anon key, RLS = nur `SELECT` |
+
+- Admin-Token: 32 zufällige Bytes (`crypto.randomBytes`), base64url. Gespeichert wird nur `sha256(token)` in `event_secrets` – eine Tabelle ohne jede RLS-Policy, also für anon/authenticated unsichtbar.
+- Prüfung: Hash des gesendeten Tokens wird mit `crypto.timingSafeEqual` gegen den gespeicherten Hash des Events verglichen.
+- `anon`/`authenticated` haben auf keiner Tabelle `INSERT/UPDATE/DELETE/TRUNCATE` (explizit per `REVOKE` entzogen) und RLS erlaubt nur `SELECT`. Doppelte Absicherung.
+- Schreibzugriffe nutzen serverseitig den Service-Role-Key (`server-only`-Modul, nie im Client-Bundle).
+- Nachweis: `npm test` prüft (1) gegen echtes Postgres (PGlite) mit dem Migrations-SQL, dass die Rolle `anon` nichts schreiben und keine Token-Hashes lesen kann, und (2) dass die Admin-API ohne/mit falschem Token `401/403` liefert und die Datenbank nicht anfasst.
+
+## Datenmodell
+
+`events`, `event_secrets`, `teams`, `players`, `bars`, `scores`, `penalty_types`, `penalty_log`, `audit_log` – siehe `supabase/migrations`. Das Leaderboard wird nie gespeichert, sondern im Client aus `scores` + `penalty_log` + `bars` berechnet (`src/lib/standings.ts`, getestet).
+
+## Scoring
+
+- Pro Bar und Spieler: Schläge (Schlucke), 1–20.
+- Strafen/Boni: Einträge in `penalty_log` mit `strokes` (positiv = Strafe, negativ = Bonus), Ziel ist genau ein Spieler **oder** ein Team, mit Notiz und Zeitstempel. Der Wert wird beim Vergeben kopiert, damit spätere Katalogänderungen alte Einträge nicht verändern.
+- Spieler-Gesamt = Σ Schläge + Σ Strafen − Σ Boni.
+- Spieler „zum Par“ = Gesamt − Σ Par der Bars, für die der Spieler einen Score hat.
+- Rangfolge nach „zum Par“, dann Gesamt, dann Name. Niedrig gewinnt.
+
+## Annahmen (A)
+
+- **A1 Push & Branches:** GitHub CLI ist nicht installiert; der Nutzer pusht selbst (GitHub Desktop). Claude committet nach jeder Phase direkt auf `main`, Feature-Branches/PRs entfallen.
+- **A2 Event-Erstellung:** Jeder mit der URL kann ein Event anlegen (betrifft nur das neue Event). Optional schränkt `EVENT_CREATION_CODE` das ein.
+- **A3 Beitritt:** „Teilnehmer geben Namen ein“ widerspricht formal „können keinerlei Daten ändern“. Lösung: Ein eng begrenzter Endpunkt `POST /api/events/:id/join` darf ausschließlich einen neuen Spieler (Name + Emoji) anlegen – nur solange das Event nicht beendet ist und der Admin Self-Join erlaubt (Standard: an). Gibt es den Namen schon, wird kein Datensatz geschrieben, sondern dieser Spieler lokal als „Ich“ gemerkt. Scores, Teams, Strafen usw. bleiben ausschließlich Admin-Sache. Der Admin kann Spieler umbenennen/löschen und Self-Join abschalten.
+- **A4 Teams:** Team-Score = Durchschnitt der Mitglieder (zum Par und Gesamt, eine Nachkommastelle) + Team-Strafen/-Boni. So bleiben unterschiedlich große Teams vergleichbar.
+- **A5 Modus:** `teams` / `solo` / `both`. Bei `solo` werden Team-Ansichten ausgeblendet, bei `teams` startet das Leaderboard auf Teams, Einzel bleibt per Umschalter sichtbar.
+- **A6 Abschluss:** Ein beendetes Event ist schreibgeschützt (Archiv). Einzige erlaubte Admin-Aktion ist „Event wieder öffnen“, um Fehler zu korrigieren.
+- **A7 Offline-Queue:** Gepuffert werden die Feld-Aktionen des Admins (Score setzen, Strafe/Bonus vergeben/löschen, aktuelle Bar setzen). Score-Setzen ist idempotent, Strafen bekommen eine client-seitige UUID (Insert ist idempotent). Verwaltungsaktionen (Bars anlegen etc.) brauchen Verbindung.
+- **A8 Realtime:** Jede Änderung löst beim Client ein Neuladen des (kleinen) Event-Snapshots aus, statt einzelne Diffs anzuwenden. Robust und für < 50 Spieler schnell genug.
+- **A9 Sichtbarkeit:** Alle Events sind für anon lesbar (wer die UUID/den Code kennt, sieht es). Das Audit-Log ist ebenfalls lesbar – Transparenz unter Freunden.
+- **A10 Audit-Log:** Jede Admin-Schreibaktion schreibt einen Eintrag mit `action`, Ziel und Vorher/Nachher-Werten.
+- **A11 Rate-Limiting:** Keins. Admin-Tokens haben 256 Bit Entropie, Brute-Force ist ausgeschlossen. Self-Join ist begrenzt (Namenslänge, max. 100 Spieler pro Event).
+
+## Phasen
+
+- (a) Setup, Datenmodell, RLS, Admin-Token-Auth mit Tests
+- (b) Event erstellen, Beitritt, Spieler, Teams
+- (c) Bars, Scorecard, Live-Leaderboard
+- (d) Info-Screen mit Strafenkatalog
+- (e) Offline-Queue + PWA
+- (f) Abschluss / Siegerehrung
+- (g) Politur, Vercel-Deploy
+- Phase 2 (später): Challenges/Minispiele, Aktivitäts-Feed, Fotos, Ergebnis-Karte, Jahresarchiv

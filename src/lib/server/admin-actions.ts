@@ -1,0 +1,486 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import type { BarRow, EventRow, PenaltyTypeRow } from "@/lib/types";
+import { HttpError, assertDb } from "./http";
+
+// ---------------------------------------------------------------------------
+// Input schemas. Every admin write is one of these actions.
+// ---------------------------------------------------------------------------
+
+const id = z.uuid();
+const text = (max: number) => z.string().trim().max(max);
+const name = (max: number) => z.string().trim().min(1, "Name fehlt").max(max);
+const mapsUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => v === "" || /^https?:\/\//i.test(v), "Link muss mit http(s):// beginnen");
+const emoji = z.string().trim().max(8);
+const strokes = z.number().int().min(1).max(20);
+const penaltyStrokes = z
+  .number()
+  .int()
+  .min(-10)
+  .max(10)
+  .refine((v) => v !== 0, "Wert darf nicht 0 sein");
+
+const barBase = z.object({
+  name: name(60),
+  address: text(200),
+  maps_url: mapsUrl,
+  par: z.number().int().min(1).max(20),
+  drink: text(60),
+  note: text(300),
+});
+
+export const adminActionSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("updateEvent"),
+    name: name(80).optional(),
+    event_date: z.iso.date().optional(),
+    mode: z.enum(["teams", "solo", "both"]).optional(),
+    allow_self_join: z.boolean().optional(),
+    rules_text: text(4000).optional(),
+    hints_text: text(4000).optional(),
+    emergency_number: text(40).optional(),
+  }),
+  z.object({ action: z.literal("setStatus"), status: z.enum(["setup", "live", "finished"]) }),
+  z.object({ action: z.literal("setCurrentBar"), barId: id.nullable() }),
+
+  z.object({ action: z.literal("createTeam"), name: name(40) }),
+  z.object({ action: z.literal("updateTeam"), teamId: id, name: name(40) }),
+  z.object({ action: z.literal("deleteTeam"), teamId: id }),
+  z.object({ action: z.literal("drawTeams") }),
+
+  z.object({
+    action: z.literal("createPlayer"),
+    name: name(30),
+    emoji: emoji.default(""),
+    teamId: id.nullable().default(null),
+  }),
+  z.object({
+    action: z.literal("updatePlayer"),
+    playerId: id,
+    name: name(30).optional(),
+    emoji: emoji.optional(),
+    teamId: id.nullable().optional(),
+  }),
+  z.object({ action: z.literal("deletePlayer"), playerId: id }),
+
+  barBase
+    .extend({
+      action: z.literal("createBar"),
+      address: barBase.shape.address.default(""),
+      maps_url: barBase.shape.maps_url.default(""),
+      par: barBase.shape.par.default(3),
+      drink: barBase.shape.drink.default(""),
+      note: barBase.shape.note.default(""),
+    }),
+  barBase.partial().extend({ action: z.literal("updateBar"), barId: id }),
+  z.object({ action: z.literal("deleteBar"), barId: id }),
+  z.object({ action: z.literal("moveBar"), barId: id, direction: z.enum(["up", "down"]) }),
+
+  z.object({ action: z.literal("setScore"), barId: id, playerId: id, strokes: strokes.nullable() }),
+
+  z.object({
+    action: z.literal("createPenaltyType"),
+    name: name(60),
+    strokes: penaltyStrokes,
+    description: text(200).default(""),
+  }),
+  z.object({
+    action: z.literal("updatePenaltyType"),
+    penaltyTypeId: id,
+    name: name(60).optional(),
+    strokes: penaltyStrokes.optional(),
+    description: text(200).optional(),
+  }),
+  z.object({ action: z.literal("deletePenaltyType"), penaltyTypeId: id }),
+
+  z.object({
+    action: z.literal("addPenalty"),
+    /** Client-generated id so retries from the offline queue are idempotent. */
+    id,
+    penaltyTypeId: id.nullable().default(null),
+    playerId: id.nullable().default(null),
+    teamId: id.nullable().default(null),
+    barId: id.nullable().default(null),
+    label: name(60).optional(),
+    strokes: penaltyStrokes.optional(),
+    note: text(200).default(""),
+  }),
+  z.object({ action: z.literal("deletePenalty"), penaltyId: id }),
+]);
+
+export type AdminAction = z.infer<typeof adminActionSchema>;
+export type AdminActionInput = z.input<typeof adminActionSchema>;
+
+/** Field actions the offline queue may buffer and replay. */
+export const QUEUEABLE_ACTIONS = new Set<AdminAction["action"]>([
+  "setScore",
+  "addPenalty",
+  "deletePenalty",
+  "setCurrentBar",
+]);
+
+export function parseAdminAction(input: unknown): AdminAction {
+  const result = adminActionSchema.safeParse(input);
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    throw new HttpError(400, issue ? `${issue.path.join(".") || "Eingabe"}: ${issue.message}` : "Ungültige Eingabe");
+  }
+  return result.data;
+}
+
+// ---------------------------------------------------------------------------
+// Execution
+// ---------------------------------------------------------------------------
+
+type Db = SupabaseClient;
+
+async function loadEvent(db: Db, eventId: string): Promise<EventRow> {
+  const { data, error } = await db.from("events").select("*").eq("id", eventId).maybeSingle();
+  assertDb(error);
+  if (!data) throw new HttpError(404, "Event nicht gefunden");
+  return data as EventRow;
+}
+
+/** Loads a row of `table` that must belong to `eventId`; 404 otherwise. */
+async function loadOwned<T>(db: Db, table: string, eventId: string, rowId: string): Promise<T> {
+  const { data, error } = await db.from(table).select("*").eq("id", rowId).eq("event_id", eventId).maybeSingle();
+  assertDb(error);
+  if (!data) throw new HttpError(404, "Eintrag nicht gefunden");
+  return data as T;
+}
+
+async function audit(
+  db: Db,
+  eventId: string,
+  action: string,
+  entity: string,
+  entityId: string | null,
+  before: unknown,
+  after: unknown,
+): Promise<void> {
+  const { error } = await db.from("audit_log").insert({
+    event_id: eventId,
+    action,
+    entity,
+    entity_id: entityId,
+    before: before ?? null,
+    after: after ?? null,
+  });
+  // Audit failures must not silently pass, but the write already happened; log loudly.
+  if (error) console.error("audit_log insert failed", error);
+}
+
+function pick<T extends object>(obj: T, keys: (keyof T)[]): Partial<T> {
+  const out: Partial<T> = {};
+  for (const k of keys) if (obj[k] !== undefined) out[k] = obj[k];
+  return out;
+}
+
+function shuffle<T>(items: T[]): T[] {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+export async function executeAdminAction(db: Db, eventId: string, a: AdminAction): Promise<unknown> {
+  const event = await loadEvent(db, eventId);
+
+  // A finished event is a read-only archive; only reopening is allowed.
+  if (event.status === "finished" && !(a.action === "setStatus" && a.status !== "finished")) {
+    throw new HttpError(409, "Event ist beendet. Zum Ändern zuerst wieder öffnen.");
+  }
+
+  switch (a.action) {
+    case "updateEvent": {
+      const patch = pick(a, ["name", "event_date", "mode", "allow_self_join", "rules_text", "hints_text", "emergency_number"]);
+      if (Object.keys(patch).length === 0) return null;
+      const { error } = await db.from("events").update(patch).eq("id", eventId);
+      assertDb(error);
+      await audit(db, eventId, a.action, "event", eventId, pick(event, Object.keys(patch) as (keyof EventRow)[]), patch);
+      return null;
+    }
+
+    case "setStatus": {
+      if (a.status === event.status) return null;
+      const now = new Date().toISOString();
+      const patch: Partial<EventRow> = { status: a.status };
+      if (a.status === "live" && !event.started_at) patch.started_at = now;
+      if (a.status === "finished") patch.finished_at = now;
+      if (a.status !== "finished") patch.finished_at = null;
+      const { error } = await db.from("events").update(patch).eq("id", eventId);
+      assertDb(error);
+      await audit(db, eventId, a.action, "event", eventId, { status: event.status }, { status: a.status });
+      return null;
+    }
+
+    case "setCurrentBar": {
+      if (a.barId) await loadOwned(db, "bars", eventId, a.barId);
+      const { error } = await db.from("events").update({ current_bar_id: a.barId }).eq("id", eventId);
+      assertDb(error);
+      await audit(db, eventId, a.action, "event", eventId, { current_bar_id: event.current_bar_id }, { current_bar_id: a.barId });
+      return null;
+    }
+
+    case "createTeam": {
+      const { count } = await db.from("teams").select("id", { count: "exact", head: true }).eq("event_id", eventId);
+      const { data, error } = await db
+        .from("teams")
+        .insert({ event_id: eventId, name: a.name, sort_order: count ?? 0 })
+        .select()
+        .single();
+      assertDb(error);
+      await audit(db, eventId, a.action, "team", data.id, null, data);
+      return data;
+    }
+
+    case "updateTeam": {
+      const before = await loadOwned(db, "teams", eventId, a.teamId);
+      const { error } = await db.from("teams").update({ name: a.name }).eq("id", a.teamId).eq("event_id", eventId);
+      assertDb(error);
+      await audit(db, eventId, a.action, "team", a.teamId, before, { name: a.name });
+      return null;
+    }
+
+    case "deleteTeam": {
+      const before = await loadOwned(db, "teams", eventId, a.teamId);
+      const { error } = await db.from("teams").delete().eq("id", a.teamId).eq("event_id", eventId);
+      assertDb(error);
+      await audit(db, eventId, a.action, "team", a.teamId, before, null);
+      return null;
+    }
+
+    case "drawTeams": {
+      const [{ data: teams, error: e1 }, { data: players, error: e2 }] = await Promise.all([
+        db.from("teams").select("id, sort_order").eq("event_id", eventId).order("sort_order"),
+        db.from("players").select("id, team_id").eq("event_id", eventId),
+      ]);
+      assertDb(e1);
+      assertDb(e2);
+      if (!teams?.length) throw new HttpError(400, "Lege zuerst Teams an");
+      const assignment = shuffle(players ?? []).map((p, i) => ({ id: p.id as string, team_id: teams[i % teams.length].id as string }));
+      for (const row of assignment) {
+        const { error } = await db.from("players").update({ team_id: row.team_id }).eq("id", row.id).eq("event_id", eventId);
+        assertDb(error);
+      }
+      await audit(db, eventId, a.action, "players", null, players, assignment);
+      return null;
+    }
+
+    case "createPlayer": {
+      if (a.teamId) await loadOwned(db, "teams", eventId, a.teamId);
+      const { data, error } = await db
+        .from("players")
+        .insert({ event_id: eventId, name: a.name, emoji: a.emoji, team_id: a.teamId })
+        .select()
+        .single();
+      assertDb(error);
+      await audit(db, eventId, a.action, "player", data.id, null, data);
+      return data;
+    }
+
+    case "updatePlayer": {
+      const before = await loadOwned(db, "players", eventId, a.playerId);
+      if (a.teamId) await loadOwned(db, "teams", eventId, a.teamId);
+      const patch: Record<string, unknown> = {};
+      if (a.name !== undefined) patch.name = a.name;
+      if (a.emoji !== undefined) patch.emoji = a.emoji;
+      if (a.teamId !== undefined) patch.team_id = a.teamId;
+      if (Object.keys(patch).length === 0) return null;
+      const { error } = await db.from("players").update(patch).eq("id", a.playerId).eq("event_id", eventId);
+      assertDb(error);
+      await audit(db, eventId, a.action, "player", a.playerId, before, patch);
+      return null;
+    }
+
+    case "deletePlayer": {
+      const before = await loadOwned(db, "players", eventId, a.playerId);
+      const { error } = await db.from("players").delete().eq("id", a.playerId).eq("event_id", eventId);
+      assertDb(error);
+      await audit(db, eventId, a.action, "player", a.playerId, before, null);
+      return null;
+    }
+
+    case "createBar": {
+      const { data: last } = await db
+        .from("bars")
+        .select("position")
+        .eq("event_id", eventId)
+        .order("position", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const { action: _action, ...fields } = a;
+      const { data, error } = await db
+        .from("bars")
+        .insert({ ...fields, event_id: eventId, position: ((last?.position as number | undefined) ?? 0) + 1 })
+        .select()
+        .single();
+      assertDb(error);
+      // First bar becomes the current one automatically.
+      if (!event.current_bar_id) await db.from("events").update({ current_bar_id: data.id }).eq("id", eventId);
+      await audit(db, eventId, a.action, "bar", data.id, null, data);
+      return data;
+    }
+
+    case "updateBar": {
+      const before = await loadOwned<BarRow>(db, "bars", eventId, a.barId);
+      const patch = pick(a, ["name", "address", "maps_url", "par", "drink", "note"]);
+      if (Object.keys(patch).length === 0) return null;
+      const { error } = await db.from("bars").update(patch).eq("id", a.barId).eq("event_id", eventId);
+      assertDb(error);
+      await audit(db, eventId, a.action, "bar", a.barId, pick(before, Object.keys(patch) as (keyof BarRow)[]), patch);
+      return null;
+    }
+
+    case "deleteBar": {
+      const before = await loadOwned(db, "bars", eventId, a.barId);
+      const { error } = await db.from("bars").delete().eq("id", a.barId).eq("event_id", eventId);
+      assertDb(error);
+      await audit(db, eventId, a.action, "bar", a.barId, before, null);
+      return null;
+    }
+
+    case "moveBar": {
+      const { data: bars, error } = await db
+        .from("bars")
+        .select("id, position")
+        .eq("event_id", eventId)
+        .order("position");
+      assertDb(error);
+      const list = (bars ?? []) as Pick<BarRow, "id" | "position">[];
+      const i = list.findIndex((b) => b.id === a.barId);
+      if (i < 0) throw new HttpError(404, "Bar nicht gefunden");
+      const j = a.direction === "up" ? i - 1 : i + 1;
+      if (j < 0 || j >= list.length) return null;
+      [list[i], list[j]] = [list[j], list[i]];
+      // Renumber densely 1..n so positions stay clean after deletes.
+      for (const [idx, bar] of list.entries()) {
+        if (bar.position === idx + 1) continue;
+        const { error: e } = await db.from("bars").update({ position: idx + 1 }).eq("id", bar.id).eq("event_id", eventId);
+        assertDb(e);
+      }
+      await audit(db, eventId, a.action, "bar", a.barId, { index: i }, { index: j });
+      return null;
+    }
+
+    case "setScore": {
+      await Promise.all([loadOwned(db, "bars", eventId, a.barId), loadOwned(db, "players", eventId, a.playerId)]);
+      const { data: before } = await db
+        .from("scores")
+        .select("strokes")
+        .eq("bar_id", a.barId)
+        .eq("player_id", a.playerId)
+        .maybeSingle();
+      const prev = (before?.strokes as number | undefined) ?? null;
+      if (prev === a.strokes) return null;
+      if (a.strokes === null) {
+        const { error } = await db.from("scores").delete().eq("bar_id", a.barId).eq("player_id", a.playerId).eq("event_id", eventId);
+        assertDb(error);
+      } else {
+        const { error } = await db.from("scores").upsert(
+          {
+            event_id: eventId,
+            bar_id: a.barId,
+            player_id: a.playerId,
+            strokes: a.strokes,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "bar_id,player_id" },
+        );
+        assertDb(error);
+      }
+      await audit(db, eventId, a.action, "score", `${a.barId}:${a.playerId}`, { strokes: prev }, { strokes: a.strokes });
+      return null;
+    }
+
+    case "createPenaltyType": {
+      const { count } = await db.from("penalty_types").select("id", { count: "exact", head: true }).eq("event_id", eventId);
+      const { data, error } = await db
+        .from("penalty_types")
+        .insert({ event_id: eventId, name: a.name, strokes: a.strokes, description: a.description, sort_order: count ?? 0 })
+        .select()
+        .single();
+      assertDb(error);
+      await audit(db, eventId, a.action, "penalty_type", data.id, null, data);
+      return data;
+    }
+
+    case "updatePenaltyType": {
+      const before = await loadOwned<PenaltyTypeRow>(db, "penalty_types", eventId, a.penaltyTypeId);
+      const patch = pick(a, ["name", "strokes", "description"]);
+      if (Object.keys(patch).length === 0) return null;
+      const { error } = await db.from("penalty_types").update(patch).eq("id", a.penaltyTypeId).eq("event_id", eventId);
+      assertDb(error);
+      await audit(db, eventId, a.action, "penalty_type", a.penaltyTypeId, before, patch);
+      return null;
+    }
+
+    case "deletePenaltyType": {
+      const before = await loadOwned(db, "penalty_types", eventId, a.penaltyTypeId);
+      const { error } = await db.from("penalty_types").delete().eq("id", a.penaltyTypeId).eq("event_id", eventId);
+      assertDb(error);
+      await audit(db, eventId, a.action, "penalty_type", a.penaltyTypeId, before, null);
+      return null;
+    }
+
+    case "addPenalty": {
+      if ((a.playerId === null) === (a.teamId === null)) {
+        throw new HttpError(400, "Genau ein Spieler oder ein Team angeben");
+      }
+      if (a.playerId) await loadOwned(db, "players", eventId, a.playerId);
+      if (a.teamId) await loadOwned(db, "teams", eventId, a.teamId);
+      if (a.barId) await loadOwned(db, "bars", eventId, a.barId);
+
+      let label = a.label;
+      let value = a.strokes;
+      if (a.penaltyTypeId) {
+        const type = await loadOwned<PenaltyTypeRow>(db, "penalty_types", eventId, a.penaltyTypeId);
+        label ??= type.name;
+        value ??= type.strokes;
+      }
+      if (!label || value === undefined) throw new HttpError(400, "Bezeichnung und Wert fehlen");
+
+      const row = {
+        id: a.id,
+        event_id: eventId,
+        penalty_type_id: a.penaltyTypeId,
+        player_id: a.playerId,
+        team_id: a.teamId,
+        bar_id: a.barId,
+        label,
+        strokes: value,
+        note: a.note,
+      };
+      // Idempotent: replaying the same client id is a no-op.
+      const { data, error } = await db
+        .from("penalty_log")
+        .upsert(row, { onConflict: "id", ignoreDuplicates: true })
+        .select();
+      assertDb(error);
+      if (data && data.length > 0) await audit(db, eventId, a.action, "penalty", a.id, null, row);
+      return null;
+    }
+
+    case "deletePenalty": {
+      const { data: before, error: e } = await db
+        .from("penalty_log")
+        .select("*")
+        .eq("id", a.penaltyId)
+        .eq("event_id", eventId)
+        .maybeSingle();
+      assertDb(e);
+      if (!before) return null; // already gone: idempotent for queue replays
+      const { error } = await db.from("penalty_log").delete().eq("id", a.penaltyId).eq("event_id", eventId);
+      assertDb(error);
+      await audit(db, eventId, a.action, "penalty", a.penaltyId, before, null);
+      return null;
+    }
+  }
+}

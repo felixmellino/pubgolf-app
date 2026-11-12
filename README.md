@@ -32,6 +32,7 @@ Danach läuft die App unter <http://localhost:3000>.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser + Server | Öffentlicher Anon-/Publishable-Key (nur Lesen, abgesichert per RLS) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **nur Server, geheim** | Für serverseitige, admin-geprüfte Schreibzugriffe. Niemals committen, niemals mit `NEXT_PUBLIC_` versehen |
 | `NEXT_PUBLIC_APP_URL` | Browser + Server | Öffentliche Basis-URL für Beitritts-Links, QR-Codes und Admin-Link |
+| `EVENT_CREATION_CODE` | nur Server, optional | Wenn gesetzt, braucht man diesen Code, um ein neues Event anzulegen |
 
 Secrets gehören ausschließlich in `.env.local` (lokal, per `.gitignore` ausgeschlossen) bzw. in die Umgebungsvariablen des Hostings.
 
@@ -63,7 +64,7 @@ Lokal: `.env.example` nach `.env.local` kopieren und ausfüllen. Für Vercel sie
 ### 4. Vercel verbinden
 
 1. Auf <https://vercel.com/new> das GitHub-Repo `pubgolf-app` importieren (Framework wird automatisch als Next.js erkannt).
-2. Unter **Environment Variables** alle vier Variablen aus der Tabelle oben eintragen (`NEXT_PUBLIC_APP_URL` = deine Vercel-Domain, z. B. `https://pubgolf-app.vercel.app`).
+2. Unter **Environment Variables** alle Variablen aus der Tabelle oben eintragen (`NEXT_PUBLIC_APP_URL` = deine Vercel-Domain, z. B. `https://pubgolf-app.vercel.app`).
 3. **Deploy** klicken. Jeder Push auf `main` löst danach automatisch ein neues Deployment aus.
 
 ### Alternative: eigener Server / Docker
