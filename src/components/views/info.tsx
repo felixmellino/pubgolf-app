@@ -2,6 +2,7 @@
 
 import { formatStrokesDelta } from "@/lib/format";
 import { useSnapshot } from "../event-provider";
+import { InstallHint } from "../install-hint";
 import { PhoneIcon } from "../icons";
 import { Card, Empty, PageTitle, SectionTitle, cx } from "../ui";
 
@@ -90,6 +91,10 @@ export function InfoView() {
       <Card className="p-5">
         {event.hints_text ? <Paragraphs text={event.hints_text} /> : <p className="text-muted">Keine Hinweise.</p>}
       </Card>
+
+      <div className="mt-8">
+        <InstallHint />
+      </div>
     </div>
   );
 }

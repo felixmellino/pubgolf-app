@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useIsClient } from "@/lib/use-is-client";
 import { getAdminSessions, getLastEvent, type AdminSession } from "@/lib/storage";
+import { InstallHint } from "../install-hint";
 import { ChevronRightIcon, FlagIcon, ShieldIcon } from "../icons";
 import { Button, Card } from "../ui";
 
@@ -80,7 +81,8 @@ export function HomeView() {
         </div>
       )}
 
-      <div className="mt-auto pt-12">
+      <div className="mt-auto space-y-2 pt-12">
+        <InstallHint />
         <Link
           href="/new"
           className="flex min-h-12 items-center justify-center rounded-xl text-[15px] text-muted active:text-text"
