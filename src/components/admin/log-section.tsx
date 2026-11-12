@@ -52,6 +52,10 @@ function describe(row: AuditLogRow, snap: EventSnapshot): string {
       return `Character picked: ${name(after)}`;
     case "releaseClaim":
       return `Character reset: ${name(before)}`;
+    case "setPlayerPhoto":
+      return `Photo updated: ${name(before)}`;
+    case "removePlayerPhoto":
+      return `Photo removed: ${name(before)}`;
     case "drawTeams":
       return "Teams drawn at random";
     case "createBar":

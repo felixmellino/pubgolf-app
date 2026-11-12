@@ -19,9 +19,9 @@ Anforderungen, Annahmen und Scoring-Regeln: [SPEC.md](SPEC.md).
 | Bereich | Was es kann |
 | --- | --- |
 | Event & Beitritt | Event mit Name und Datum, gespielt wird im Team-Modus. Vorkonfigurierte Spieler (`src/lib/roster.ts`); jedes Gerät wählt einmalig seinen Charakter. |
-| Teams | Admin legt Teams an und wählt dabei Farbe und Spieler direkt aus (oder verteilt zufällig). |
+| Teams | Admin legt Teams an und wählt dabei Farbe und Spieler direkt aus (oder verteilt zufällig). Fotos pro Charakter hochladen. |
 | Route | Geordnete Bars mit Adresse/Maps-Link, Par, Drink-Vorgabe, Notiz. Admin setzt die aktuelle Bar – alle sehen live „Jetzt“ und „Als Nächstes“. |
-| Scorecard | Alle sehen die Scorekarte als Raster (Bars × Spieler). |
+| Scorecard | Spieler × Bars, nach Teams gruppiert, passt aufs Handy ohne seitliches Scrollen. |
 | Enter (Admin) | Eigener Tab: Admin trägt pro Bar Schlucke mit großen +/−-Steppern ein und vergibt Strafen pro Spieler oder Team. |
 | Leaderboard | Rangliste nach Schlucken (wenigste gewinnen) mit Balken, Team antippen zeigt die Spieler; Verlaufs-Chart pro Bar – live und animiert. Kein Par. |
 | Strafen | Penalty catalog (default: spilled drink +1, fell over +2, threw up +5), penalty king, live ticker. |

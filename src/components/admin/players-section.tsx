@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { squareJpeg } from "@/lib/image";
 import { TEAM_COLORS, TEAM_COLOR_LABEL, nextTeamColor, teamHex, type TeamColor } from "@/lib/teams";
 import type { PlayerRow, TeamRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
@@ -150,7 +151,7 @@ function TeamSheet({ team, onClose }: { team: TeamRow | "new"; onClose: () => vo
 // ---------------------------------------------------------------------------
 
 function PlayerSheet({ player, onClose }: { player: PlayerRow | "new"; onClose: () => void }) {
-  const { teams } = useSnapshot();
+  const { teams, players } = useSnapshot();
   const { runAdmin } = useEvent();
   const editing = player !== "new" ? player : null;
   const [name, setName] = useState(editing?.name ?? "");
@@ -168,9 +169,56 @@ function PlayerSheet({ player, onClose }: { player: PlayerRow | "new"; onClose: 
     }
   }
 
+  const fileRef = useRef<HTMLInputElement>(null);
+  const live = editing ? players.find((p) => p.id === editing.id) : undefined;
+
+  async function upload(file: File) {
+    if (!editing) return;
+    setBusy(true);
+    try {
+      const img = await squareJpeg(file);
+      await runAdmin({ action: "setPlayerPhoto", playerId: editing.id, ...img });
+    } catch (err) {
+      if (!(err instanceof Error && err.name === "ApiError")) console.error(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Sheet open onClose={onClose} title={editing ? "Edit player" : "Add player"}>
       <div className="space-y-5">
+        {editing && (
+          <div className="flex items-center gap-4">
+            <Avatar name={live?.name ?? editing.name} color={teams.find((t) => t.id === editing.team_id)?.color} size={64} />
+            <div className="flex flex-wrap gap-2">
+              <Button className="min-h-10 px-4 text-sm" disabled={busy} onClick={() => fileRef.current?.click()}>
+                {live?.photo_version ? "Change photo" : "Add photo"}
+              </Button>
+              {!!live?.photo_version && (
+                <Button
+                  variant="ghost"
+                  className="min-h-10 px-3 text-sm"
+                  disabled={busy}
+                  onClick={() => run(() => runAdmin({ action: "removePlayerPhoto", playerId: editing.id }))}
+                >
+                  Remove
+                </Button>
+              )}
+            </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void upload(file);
+              }}
+            />
+          </div>
+        )}
         <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoFocus={!editing} />
         {teams.length > 0 && (
           <div>

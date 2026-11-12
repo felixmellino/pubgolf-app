@@ -1,108 +1,117 @@
 "use client";
 
-import { formatStrokesDelta } from "@/lib/format";
+import { teamHex } from "@/lib/teams";
+import type { PlayerRow, TeamRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
-import { Avatar, Empty, PageTitle, cx } from "../ui";
+import { Avatar, Card, Empty, PageTitle, cx } from "../ui";
 
-/** Read-only scorecard grid: rows = bars, columns = players grouped by team. */
-function ScoreGrid() {
+/**
+ * Read-only scorecard. Rows = players grouped by team, columns = bars.
+ * With up to ~8 bars it fits a phone without sideways scrolling; beyond that
+ * the table scrolls inside its card while the name column stays pinned
+ * (opaque, above the scrolling cells) so nothing slides underneath it.
+ */
+export function ScorecardView() {
   const { bars, players, teams, scores, event } = useSnapshot();
   const { standings, meId } = useEvent();
+
   if (bars.length === 0 || players.length === 0) {
-    return <Empty>The scorecard appears here once bars and players are set.</Empty>;
+    return (
+      <div>
+        <PageTitle>Scorecard</PageTitle>
+        <Empty>The scorecard appears here once bars and players are set.</Empty>
+      </div>
+    );
   }
 
-  const teamOrder = new Map(teams.map((t, i) => [t.id, i]));
-  const columns = [...players].sort(
-    (a, b) => (teamOrder.get(a.team_id ?? "") ?? 999) - (teamOrder.get(b.team_id ?? "") ?? 999) || a.name.localeCompare(b.name, "en"),
-  );
   const byPlayer = new Map(standings.players.map((s) => [s.player.id, s]));
+  const byTeam = new Map(standings.teams.map((t) => [t.team.id, t]));
   const cell = (barId: string, playerId: string) => scores.find((s) => s.bar_id === barId && s.player_id === playerId)?.strokes;
-  const teamOf = (id: string | null) => teams.find((t) => t.id === id);
+  const groups: { team: TeamRow | null; members: PlayerRow[] }[] = [
+    ...teams.map((t) => ({ team: t as TeamRow | null, members: players.filter((p) => p.team_id === t.id) })),
+    { team: null, members: players.filter((p) => !p.team_id || !teams.some((t) => t.id === p.team_id)) },
+  ].filter((g) => g.members.length > 0);
+  const sort = (list: PlayerRow[]) => [...list].sort((a, b) => a.name.localeCompare(b.name, "en"));
+  const currentIdx = bars.findIndex((b) => b.id === event.current_bar_id);
 
-  return (
-    <div className="-mx-5 overflow-x-auto px-5 pb-2 no-scrollbar">
-      <table className="w-max min-w-full border-separate border-spacing-0 text-sm">
-        <thead>
-          <tr>
-            <th className="sticky left-0 z-10 bg-bg pb-3 pr-3 text-left align-bottom text-xs font-medium text-muted">Bar</th>
-            {columns.map((p) => (
-              <th key={p.id} scope="col" className={cx("w-14 px-1 pb-3 align-bottom font-semibold", p.id === meId ? "text-text" : "text-muted")}>
-                <div className="flex flex-col items-center gap-1">
-                  <Avatar name={p.name} color={teamOf(p.team_id)?.color} size={30} ring={p.id === meId} />
-                  <span className="max-w-14 truncate text-[11px]">{p.name}</span>
-                </div>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {bars.map((b, i) => {
-            const current = b.id === event.current_bar_id;
-            return (
-              <tr key={b.id}>
-                <th
-                  scope="row"
-                  className={cx("sticky left-0 z-10 max-w-36 border-t border-line bg-bg py-2.5 pr-3 text-left font-normal", current && "font-bold")}
-                >
-                  <span className="tabular mr-2 text-faint">{i + 1}</span>
-                  <span className="inline-block max-w-24 truncate align-bottom">{b.name}</span>
-                </th>
-                {columns.map((p) => {
-                  const v = cell(b.id, p.id);
-                  return (
-                    <td
-                      key={p.id}
-                      className={cx(
-                        "tabular border-t border-line text-center text-base",
-                        current && "bg-accent-soft",
-                        v === undefined ? "text-faint" : "font-medium text-text",
-                      )}
-                      aria-label={v === undefined ? "no score" : `${v} sips`}
-                    >
-                      {v ?? "·"}
-                    </td>
-                  );
-                })}
-              </tr>
-            );
-          })}
-        </tbody>
-        <tfoot>
-          {[
-            {
-              label: "Penalties",
-              render: (id: string) => {
-                const s = byPlayer.get(id);
-                const net = s ? s.penalties - s.bonuses : 0;
-                return net === 0 ? "·" : formatStrokesDelta(net);
-              },
-            },
-            { label: "Total", render: (id: string) => String(byPlayer.get(id)?.total ?? 0), strong: true },
-          ].map((row) => (
-            <tr key={row.label}>
-              <th scope="row" className="sticky left-0 z-10 border-t border-line-strong bg-bg py-2.5 pr-3 text-left text-xs font-medium text-muted">
-                {row.label}
-              </th>
-              {columns.map((p) => (
-                <td key={p.id} className={cx("tabular border-t border-line-strong text-center", row.strong ? "text-base font-bold" : "text-muted")}>
-                  {row.render(p.id)}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tfoot>
-      </table>
-    </div>
-  );
-}
+  // Sticky first column: opaque background + z-index, so scrolled cells pass *under* it.
+  const stickyCell = "sticky left-0 z-20 bg-surface";
 
-export function ScorecardView() {
   return (
     <div>
-      <PageTitle eyebrow="Every sip, every hole">Scorecard</PageTitle>
-      <ScoreGrid />
-      <p className="mt-3 text-xs text-muted">Scroll sideways to see all players.</p>
+      <PageTitle>Scorecard</PageTitle>
+      <Card className="overflow-hidden">
+        <div className="overflow-x-auto no-scrollbar">
+          <table className="w-full min-w-max border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-line">
+                <th className={cx(stickyCell, "w-[7.5rem] min-w-[7.5rem] py-2.5 pl-4 pr-2 text-left text-xs font-medium text-muted")}>Player</th>
+                {bars.map((b, i) => (
+                  <th
+                    key={b.id}
+                    scope="col"
+                    title={b.name}
+                    className={cx("w-8 min-w-8 px-0.5 py-2.5 text-center text-xs font-medium", i === currentIdx ? "text-text" : "text-muted")}
+                  >
+                    <span className={cx("tabular inline-flex size-6 items-center justify-center rounded-full", i === currentIdx && "bg-accent")}>
+                      {i + 1}
+                    </span>
+                  </th>
+                ))}
+                <th className="w-11 min-w-11 py-2.5 pl-1 pr-4 text-right text-xs font-medium text-muted">Total</th>
+              </tr>
+            </thead>
+            {groups.map(({ team, members }) => (
+              <tbody key={team?.id ?? "none"} className="border-b border-line last:border-b-0">
+                <tr className="bg-surface-2/60">
+                  <th colSpan={1} className={cx(stickyCell, "bg-[#f7f8f5] py-1.5 pl-4 pr-2 text-left text-xs font-semibold")}>
+                    <span className="inline-flex max-w-full items-center gap-1.5">
+                      <span className="size-2 shrink-0 rounded-full" style={{ background: team ? teamHex(team.color) : "var(--color-faint)" }} />
+                      <span className="truncate">{team?.name ?? "No team"}</span>
+                    </span>
+                  </th>
+                  <td colSpan={bars.length} className="bg-[#f7f8f5]" />
+                  <td className="tabular bg-[#f7f8f5] py-1.5 pl-1 pr-4 text-right text-xs font-semibold">{team ? byTeam.get(team.id)?.total : ""}</td>
+                </tr>
+                {sort(members).map((p) => {
+                  const s = byPlayer.get(p.id);
+                  const pens = s ? s.penalties - s.bonuses : 0;
+                  return (
+                    <tr key={p.id} className={cx(p.id === meId && "bg-accent-soft")}>
+                      <th scope="row" className={cx(stickyCell, "py-2 pl-4 pr-2 text-left font-normal", p.id === meId && "bg-accent-soft")}>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <Avatar name={p.name} color={team?.color} size={22} />
+                          <span className={cx("truncate", p.id === meId && "font-semibold")}>{p.name}</span>
+                        </span>
+                      </th>
+                      {bars.map((b) => {
+                        const v = cell(b.id, p.id);
+                        return (
+                          <td key={b.id} className={cx("tabular px-0.5 py-2 text-center", v === undefined ? "text-faint" : "text-text")}>
+                            {v ?? "·"}
+                          </td>
+                        );
+                      })}
+                      <td className="tabular py-2 pl-1 pr-4 text-right font-semibold">
+                        {s?.total ?? 0}
+                        {pens > 0 && <span className="ml-0.5 align-top text-[10px] font-medium text-danger">+{pens}</span>}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      </Card>
+      <ol className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+        {bars.map((b, i) => (
+          <li key={b.id} className={cx(i === currentIdx && "font-semibold text-text")}>
+            <span className="tabular">{i + 1}</span> {b.name}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 text-xs text-muted">Total includes penalties (shown in red).</p>
     </div>
   );
 }

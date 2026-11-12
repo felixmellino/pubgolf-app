@@ -38,7 +38,7 @@ import {
 import { getBrowserDb } from "@/lib/supabase-browser";
 import type { EventSnapshot } from "@/lib/types";
 import { useIsClient } from "@/lib/use-is-client";
-import { useToast } from "./ui";
+import { PhotoContext, useToast } from "./ui";
 
 const REALTIME_TABLES = ["teams", "players", "bars", "scores", "penalty_types", "penalty_log"] as const;
 const REFRESH_DEBOUNCE_MS = 150;
@@ -370,5 +370,19 @@ export function EventProvider({ code, children }: { code: string; children: Reac
     claim,
   };
 
-  return <EventContext.Provider value={value}>{children}</EventContext.Provider>;
+  const photos = useMemo(
+    () =>
+      new Map(
+        (snapshot?.players ?? [])
+          .filter((p) => p.photo_version > 0)
+          .map((p) => [p.name.trim().toLowerCase(), `/api/players/${p.id}/photo?v=${p.photo_version}`]),
+      ),
+    [snapshot],
+  );
+
+  return (
+    <EventContext.Provider value={value}>
+      <PhotoContext.Provider value={photos}>{children}</PhotoContext.Provider>
+    </EventContext.Provider>
+  );
 }

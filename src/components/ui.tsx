@@ -195,6 +195,9 @@ export function Segmented<T extends string>({
 // Identity: avatars (photo if configured, else initials on the team color)
 // ---------------------------------------------------------------------------
 
+/** Player name (lowercase) → photo URL. Filled by the event provider from the snapshot. */
+export const PhotoContext = createContext<Map<string, string>>(new Map());
+
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";
@@ -215,7 +218,8 @@ export function Avatar({
   /** Highlight ring, e.g. for "me". */
   ring?: boolean;
 }) {
-  const image = rosterImage(name);
+  const photos = useContext(PhotoContext);
+  const image = photos.get(name.trim().toLowerCase()) ?? rosterImage(name);
   const bg = color ? teamHex(color) : "#d9dcd6";
   return (
     <span

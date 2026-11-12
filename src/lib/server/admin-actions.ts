@@ -72,6 +72,14 @@ export const adminActionSchema = z.discriminatedUnion("action", [
     teamId: id.nullable().optional(),
   }),
   z.object({ action: z.literal("deletePlayer"), playerId: id }),
+  z.object({
+    action: z.literal("setPlayerPhoto"),
+    playerId: id,
+    mime: z.enum(["image/jpeg", "image/png", "image/webp"]),
+    /** Base64 image data (the client resizes to ~320px before upload). */
+    data: z.string().min(100).max(400_000).regex(/^[A-Za-z0-9+/]+={0,2}$/, "Invalid image data"),
+  }),
+  z.object({ action: z.literal("removePlayerPhoto"), playerId: id }),
   /** Frees a character so another (or a new) device can pick it. */
   z.object({ action: z.literal("releaseClaim"), playerId: id }),
 
@@ -335,6 +343,35 @@ export async function executeAdminAction(db: Db, eventId: string, a: AdminAction
       const { error } = await db.from("players").delete().eq("id", a.playerId).eq("event_id", eventId);
       assertDb(error);
       await audit(db, eventId, a.action, "player", a.playerId, before, null);
+      return null;
+    }
+
+    case "setPlayerPhoto": {
+      const before = await loadOwned<{ name: string; photo_version: number }>(db, "players", eventId, a.playerId);
+      const { error } = await db
+        .from("player_photos")
+        .upsert(
+          { player_id: a.playerId, event_id: eventId, mime: a.mime, data: a.data, updated_at: new Date().toISOString() },
+          { onConflict: "player_id" },
+        );
+      assertDb(error);
+      const { error: e2 } = await db
+        .from("players")
+        .update({ photo_version: (before.photo_version ?? 0) + 1 })
+        .eq("id", a.playerId)
+        .eq("event_id", eventId);
+      assertDb(e2);
+      await audit(db, eventId, a.action, "player", a.playerId, { name: before.name }, { photo: true });
+      return null;
+    }
+
+    case "removePlayerPhoto": {
+      const before = await loadOwned<{ name: string }>(db, "players", eventId, a.playerId);
+      const { error } = await db.from("player_photos").delete().eq("player_id", a.playerId).eq("event_id", eventId);
+      assertDb(error);
+      const { error: e2 } = await db.from("players").update({ photo_version: 0 }).eq("id", a.playerId).eq("event_id", eventId);
+      assertDb(e2);
+      await audit(db, eventId, a.action, "player", a.playerId, { name: before.name }, { photo: false });
       return null;
     }
 

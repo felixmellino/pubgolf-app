@@ -94,6 +94,7 @@ describe.each(CLIENT_ROLES)("database role %s", (role) => {
   it("cannot read admin token hashes or device claims", async () => {
     await expectDenied(role, "select * from event_secrets");
     await expectDenied(role, "select * from player_claims");
+    await expectDenied(role, "select * from player_photos");
   });
 
   it("cannot change scores (insert, update, delete, upsert)", async () => {

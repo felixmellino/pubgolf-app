@@ -224,6 +224,37 @@ describe("character claims (one device per character)", () => {
   });
 });
 
+describe("player photos", () => {
+  const data = Buffer.alloc(300, 7).toString("base64");
+  const auth = () => ({ authorization: `Bearer ${tokenA}` });
+
+  it("requires the admin token", async () => {
+    const res = await call(EVENT_A, { action: "setPlayerPhoto", playerId: PLAYER, mime: "image/jpeg", data });
+    expect(res.status).toBe(401);
+    expect(fake.db.writes).toEqual([]);
+  });
+
+  it("stores the photo and bumps the version; removing resets it", async () => {
+    fake.db.tables.players[0].photo_version = 0;
+    expect((await call(EVENT_A, { action: "setPlayerPhoto", playerId: PLAYER, mime: "image/jpeg", data }, auth())).status).toBe(200);
+    expect(fake.db.tables.player_photos).toMatchObject([{ player_id: PLAYER, mime: "image/jpeg", data }]);
+    expect(fake.db.tables.players[0].photo_version).toBe(1);
+    expect((await call(EVENT_A, { action: "removePlayerPhoto", playerId: PLAYER }, auth())).status).toBe(200);
+    expect(fake.db.tables.player_photos).toEqual([]);
+    expect(fake.db.tables.players[0].photo_version).toBe(0);
+  });
+
+  it("rejects non-image types and oversized or malformed data", async () => {
+    for (const body of [
+      { mime: "image/svg+xml", data },
+      { mime: "image/jpeg", data: "a".repeat(400_004) },
+      { mime: "image/jpeg", data: "<script>alert(1)</script>".repeat(10) },
+    ]) {
+      expect((await call(EVENT_A, { action: "setPlayerPhoto", playerId: PLAYER, ...body }, auth())).status).toBe(400);
+    }
+  });
+});
+
 describe("admin session lookup", () => {
   function session(token: string) {
     return sessionPOST(

@@ -37,6 +37,8 @@ export interface PlayerRow {
   emoji: string;
   /** Set once a device has picked this character (see player_claims). */
   claimed_at: string | null;
+  /** > 0 when the admin uploaded a photo; part of the photo URL for cache busting. */
+  photo_version: number;
   created_at: string;
 }
 
