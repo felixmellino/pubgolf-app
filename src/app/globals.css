@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Pubgolf design tokens: bright and sporty. White surfaces, ink type, one
-   signature lime for actions, a deep green for highlights, team colors for life. */
+   signature golf green for actions and highlights, team colors for life. */
 @theme {
   --color-bg: #f3f4f1;
   --color-surface: #ffffff;
@@ -12,12 +12,14 @@
   --color-muted: #5b625d;
   --color-faint: #959c96;
 
-  /* Signature lime: filled buttons and highlights (always with ink text). */
-  --color-accent: #c6f135;
-  --color-accent-soft: #f0fbcf;
-  --color-accent-ink: #0f1311;
+  /* Signature golf green: filled buttons and highlights (always with white text, ≥ 4.5:1). */
+  --color-accent: #1a7d52;
+  --color-accent-soft: #e4f3ea;
+  --color-accent-ink: #ffffff;
+  /* Lighter green for accents on ink backgrounds (≥ 4.5:1 on --color-text). */
+  --color-accent-bright: #5fd39a;
   /* Readable green for highlighted text/icons on white (≥ 4.5:1). */
-  --color-brand: #2f6f00;
+  --color-brand: #16704a;
   /* Penalties. */
   --color-hot: #e5484d;
   --color-hot-soft: #fdecec;

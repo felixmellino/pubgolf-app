@@ -53,7 +53,7 @@ export function ScorecardView() {
                     title={b.name}
                     className={cx("w-8 min-w-8 px-0.5 py-2.5 text-center text-xs font-medium", i === currentIdx ? "text-text" : "text-muted")}
                   >
-                    <span className={cx("tabular inline-flex size-6 items-center justify-center rounded-full", i === currentIdx && "bg-accent")}>
+                    <span className={cx("tabular inline-flex size-6 items-center justify-center rounded-full", i === currentIdx && "bg-accent text-accent-ink")}>
                       {i + 1}
                     </span>
                   </th>

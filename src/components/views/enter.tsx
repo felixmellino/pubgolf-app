@@ -180,7 +180,7 @@ function ScoreInput() {
             onClick={() => setSelectedId(b.id)}
             className={cx(
               "flex min-h-12 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors",
-              b.id === bar.id ? "bg-text text-white [&>span:first-child]:text-accent" : "bg-surface text-muted shadow-[var(--shadow-card)]",
+              b.id === bar.id ? "bg-text text-white [&>span:first-child]:text-accent-bright" : "bg-surface text-muted shadow-[var(--shadow-card)]",
             )}
           >
             <span className={cx("tabular font-bold", b.id === event.current_bar_id ? "text-text" : "text-faint")}>{i + 1}</span>

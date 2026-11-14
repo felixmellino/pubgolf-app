@@ -70,7 +70,7 @@ export function HomeView() {
               <Link key={s.eventId} href={`/e/${s.joinCode}`} className="flex min-h-14 items-center gap-3 px-4 active:bg-surface-2">
                 <ShieldIcon size={18} />
                 <span className="flex-1 truncate font-semibold">{s.name ?? s.joinCode}</span>
-                <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold">Admin</span>
+                <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-accent-ink">Admin</span>
                 <ChevronRightIcon size={18} className="text-faint" />
               </Link>
             ))}

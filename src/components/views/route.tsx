@@ -58,7 +58,7 @@ export function RouteView() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      {state === "current" && <p className="mb-1 inline-block rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold">We’re here</p>}
+                      {state === "current" && <p className="mb-1 inline-block rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-accent-ink">We’re here</p>}
                       {state === "next" && <p className="mb-0.5 text-xs text-muted">Up next</p>}
                       <p className="text-[16px] font-semibold">{bar.name}</p>
                       {bar.address && <p className="mt-0.5 text-sm text-muted">{bar.address}</p>}

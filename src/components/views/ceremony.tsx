@@ -21,7 +21,7 @@ interface Entry {
 
 function fireConfetti() {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const colors = ["#c6f135", "#2a78d6", "#eb6834", "#e87ba4", "#eda100", "#1baf7a"];
+  const colors = ["#1a7d52", "#5fd39a", "#2a78d6", "#eb6834", "#e87ba4", "#eda100", "#1baf7a"];
   const base = { colors, disableForReducedMotion: true, zIndex: 70, ticks: 260, scalar: 0.9 };
   void confetti({ ...base, particleCount: 90, spread: 70, origin: { y: 0.35 } });
   setTimeout(() => void confetti({ ...base, particleCount: 50, angle: 60, spread: 55, origin: { x: 0, y: 0.6 } }), 250);

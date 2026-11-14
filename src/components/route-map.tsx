@@ -16,7 +16,7 @@ const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 maplibregl.setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
 
 const PIN = {
-  current: { bg: "#c6f135", fg: "#0f1311", size: 34, font: 15 },
+  current: { bg: "#1a7d52", fg: "#ffffff", size: 34, font: 15 },
   todo: { bg: "#0f1311", fg: "#ffffff", size: 28, font: 13 },
   done: { bg: "#b9beb8", fg: "#ffffff", size: 28, font: 13 },
 } as const;

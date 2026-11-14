@@ -72,7 +72,7 @@ function TeamRow({ t, max, leaderTotal }: { t: TeamStanding; max: number; leader
           <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
             {t.team.name}
           </span>
-          {leading && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold">Leading</span>}
+          {leading && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-ink">Leading</span>}
           {gap !== null && gap > 0 && <span className="tabular text-xs text-muted">+{gap}</span>}
           <span className="tabular w-9 text-right text-lg font-semibold">{t.total}</span>
           <ChevronDownIcon size={16} className={cx("shrink-0 text-faint transition-transform", open && "rotate-180")} />

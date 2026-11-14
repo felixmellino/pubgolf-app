@@ -121,7 +121,7 @@ function BottomNav() {
                   aria-label={label}
                   className={cx(
                     "-mt-4 flex size-14 flex-col items-center justify-center rounded-full shadow-lg ring-4 ring-surface transition-transform active:scale-95",
-                    active ? "bg-text text-accent" : "bg-accent text-accent-ink",
+                    active ? "bg-text text-accent-bright" : "bg-accent text-accent-ink",
                   )}
                 >
                   <Icon size={26} />
@@ -139,7 +139,7 @@ function BottomNav() {
                   active ? "text-text" : "text-faint active:text-muted",
                 )}
               >
-                <span className={cx("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-accent")}>
+                <span className={cx("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-accent-soft text-brand")}>
                   <Icon size={21} />
                 </span>
                 {label}
