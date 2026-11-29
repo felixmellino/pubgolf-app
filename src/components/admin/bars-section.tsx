@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { searchPlaces } from "@/lib/admin-api";
+import { searchNearbyBars, searchPlaces } from "@/lib/admin-api";
 import { hasCoords } from "@/lib/format";
-import type { PlaceResult } from "@/lib/places";
+import type { NearbyBarResult, PlaceResult } from "@/lib/places";
 import type { BarRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
 import { ChevronDownIcon, ChevronUpIcon, EditIcon, PinIcon, PlusIcon } from "../icons";
@@ -177,8 +177,64 @@ function BarSheet({ bar, onClose }: { bar: BarRow | "new"; onClose: () => void }
 
 export function BarsSection() {
   const { bars, event } = useSnapshot();
-  const { runAdmin, submit } = useEvent();
+  const { admin, runAdmin, submit } = useEvent();
   const [edit, setEdit] = useState<BarRow | "new" | null>(null);
+  const [nearbyBars, setNearbyBars] = useState<NearbyBarResult[] | null>(null);
+  const [nearbyBusy, setNearbyBusy] = useState(false);
+  const [nearbyError, setNearbyError] = useState<string | null>(null);
+  const [addingKey, setAddingKey] = useState<string | null>(null);
+
+  async function findOpenBars() {
+    if (!admin) return;
+    if (!navigator.geolocation) {
+      setNearbyError("Location is not available in this browser.");
+      return;
+    }
+    setNearbyBusy(true);
+    setNearbyError(null);
+    setNearbyBars(null);
+    try {
+      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, maximumAge: 60_000, timeout: 12_000 });
+      });
+      const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      const response = await searchNearbyBars(admin.eventId, admin.token, position.coords.latitude, position.coords.longitude, timeZone);
+      setNearbyBars(response.results);
+    } catch (err) {
+      const geoError = err as GeolocationPositionError;
+      if (geoError.code === 1) setNearbyError("Location permission was denied. Allow location access and try again.");
+      else if (geoError.code === 2 || geoError.code === 3) setNearbyError("Could not get your location. Try again or check your device settings.");
+      else setNearbyError((err as Error).message || "Nearby search failed. Try again.");
+    } finally {
+      setNearbyBusy(false);
+    }
+  }
+
+  async function addNearbyBar(place: NearbyBarResult, placement: "next" | "end") {
+    if (!admin) return;
+    const key = `${place.id}:${placement}`;
+    setAddingKey(key);
+    setNearbyError(null);
+    try {
+      await runAdmin({
+        action: "createBar",
+        name: place.name.slice(0, 60),
+        address: place.address.slice(0, 200),
+        maps_url: "",
+        par: 3,
+        drink: "",
+        note: "",
+        lat: place.lat,
+        lng: place.lng,
+        placement,
+      });
+      setNearbyBars((current) => current?.filter((item) => item.id !== place.id) ?? null);
+    } catch (err) {
+      setNearbyError((err as Error).message || "Could not add this bar.");
+    } finally {
+      setAddingKey(null);
+    }
+  }
 
   return (
     <div>
@@ -191,6 +247,39 @@ export function BarsSection() {
       >
         Route · {bars.length} bars
       </SectionTitle>
+      <div className="mb-4 space-y-3">
+        <Button variant="ghost" block onClick={() => void findOpenBars()} disabled={nearbyBusy}>
+          <PinIcon size={17} /> {nearbyBusy ? "Finding open bars…" : "Find open bars nearby"}
+        </Button>
+        <p className="text-xs text-faint">Uses your device location. Only OpenStreetMap entries with hours marked open now are shown.</p>
+        {nearbyError && <p className="text-sm text-danger">{nearbyError}</p>}
+        {nearbyBars && nearbyBars.length === 0 && <Empty>No nearby bars with hours marked open right now were found.</Empty>}
+        {nearbyBars && nearbyBars.length > 0 && (
+          <Card className="divide-y divide-line">
+            {nearbyBars.map((place) => (
+              <div key={place.id} className="space-y-2 p-3">
+                <div className="flex items-start gap-2">
+                  <PinIcon size={16} className="mt-0.5 shrink-0 text-brand" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{place.name}</p>
+                    <p className="truncate text-xs text-muted">{place.address || "Address unavailable"}</p>
+                  </div>
+                  <span className="shrink-0 text-xs tabular text-muted">{place.distanceMeters < 1_000 ? `${place.distanceMeters} m` : `${(place.distanceMeters / 1_000).toFixed(1)} km`}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pl-6">
+                  <Button variant="dark" className="min-h-10 px-2 text-xs" disabled={addingKey !== null} onClick={() => void addNearbyBar(place, "next")}>
+                    {addingKey === `${place.id}:next` ? "Adding…" : "Add as next"}
+                  </Button>
+                  <Button variant="ghost" className="min-h-10 px-2 text-xs" disabled={addingKey !== null} onClick={() => void addNearbyBar(place, "end")}>
+                    {addingKey === `${place.id}:end` ? "Adding…" : "Add to route end"}
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </Card>
+        )}
+        <p className="text-[11px] text-faint">Nearby place data © OpenStreetMap contributors</p>
+      </div>
       {bars.length === 0 ? (
         <Empty>Add the bars in route order.</Empty>
       ) : (

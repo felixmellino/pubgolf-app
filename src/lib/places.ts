@@ -12,6 +12,11 @@ export interface PlaceResult {
   kind: string;
 }
 
+export interface NearbyBarResult extends PlaceResult {
+  openingHours: string;
+  distanceMeters: number;
+}
+
 const NIGHTLIFE = new Set(["bar", "pub", "biergarten", "nightclub", "beer_garden"]);
 
 function formatAddress(a: { street?: string; housenumber?: string; postcode?: string; city?: string }): string {
