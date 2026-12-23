@@ -12,7 +12,7 @@ import { Avatar, Button, Field, IconButton, List, SectionTitle, Sheet, cx } from
 // Team sheet: name, color and members picked straight from the player list
 // ---------------------------------------------------------------------------
 
-function TeamSheet({ team, onClose }: { team: TeamRow | "new"; onClose: () => void }) {
+export function TeamSheet({ team, onClose }: { team: TeamRow | "new"; onClose: () => void }) {
   const { players, teams } = useSnapshot();
   const { runAdmin } = useEvent();
   const editing = team !== "new" ? team : null;

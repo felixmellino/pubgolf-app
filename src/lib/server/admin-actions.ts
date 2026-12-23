@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { TEAM_SIZE, nextTeamName, openTeam } from "@/lib/draw";
+import { DEFAULT_TEAM_SIZE, MAX_TEAM_SIZE, nextTeamName, openTeam } from "@/lib/draw";
 import { TEAM_COLORS, nextTeamColor } from "@/lib/teams";
 import type { BarRow, EventRow, PenaltyTypeRow, PlayerRow, TeamRow } from "@/lib/types";
 import { HttpError, assertDb } from "./http";
@@ -64,7 +64,13 @@ export const adminActionSchema = z.discriminatedUnion("action", [
   }),
   z.object({ action: z.literal("deleteTeam"), teamId: id }),
   /** Draws one random player without a team into the next free place. `undrawn` = how many the caller still sees. */
-  z.object({ action: z.literal("drawPlayer"), undrawn: z.number().int().min(1) }),
+  z.object({
+    action: z.literal("drawPlayer"),
+    undrawn: z.number().int().min(1),
+    size: z.number().int().min(2).max(MAX_TEAM_SIZE).default(DEFAULT_TEAM_SIZE),
+  }),
+  /** Removes all teams so they can be drawn again. Players and their scores stay. */
+  z.object({ action: z.literal("resetTeams") }),
 
   z.object({
     action: z.literal("createPlayer"),
@@ -340,8 +346,7 @@ export async function executeAdminAction(db: Db, eventId: string, a: AdminAction
       // same moment draw the same name into the same team instead of two different ones.
       const luck = drawBytes(secret!.admin_token_hash as string, [count ?? 0, ...undrawn.map((p) => p.id).sort()]);
       const player = [...undrawn].sort((x, y) => (x.id < y.id ? -1 : 1))[luck.readUIntBE(0, 6) % undrawn.length];
-      let team: Pick<TeamRow, "id" | "name"> | null = openTeam(teams, players);
-      if (!team && teams.length > 0 && undrawn.length < TEAM_SIZE) team = teams[teams.length - 1];
+      let team: Pick<TeamRow, "id" | "name"> | null = openTeam(teams, players, a.size);
       if (!team) {
         const created = {
           id: uuidFrom(luck.subarray(16)),
@@ -358,6 +363,17 @@ export async function executeAdminAction(db: Db, eventId: string, a: AdminAction
       assertDb(error);
       await audit(db, eventId, a.action, "player", player.id, { name: player.name }, { team: team.name });
       return { playerId: player.id, teamId: team.id };
+    }
+
+    case "resetTeams": {
+      const { data: before, error: e1 } = await db.from("teams").select("id, name").eq("event_id", eventId);
+      assertDb(e1);
+      const { error: e2 } = await db.from("players").update({ team_id: null }).eq("event_id", eventId);
+      assertDb(e2);
+      const { error: e3 } = await db.from("teams").delete().eq("event_id", eventId);
+      assertDb(e3);
+      await audit(db, eventId, a.action, "team", null, before, null);
+      return null;
     }
 
     case "createPlayer": {

@@ -94,15 +94,15 @@ function Header() {
     penalties: "Penalties",
     admin: section ? SECTION_TITLE[section] : "Settings",
   };
-  // Route and penalties are edited from their own page; "from" leads back there.
-  const editor = admin ? ({ route: "bars", penalties: "rules" } as Record<string, string>)[page] : undefined;
+  // Teams, route and penalties are edited from their own page; "from" leads back there.
+  const editor = admin ? ({ teams: "players", route: "bars", penalties: "rules" } as Record<string, string>)[page] : undefined;
   const from = params.get("from");
 
   return (
     <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
       <div className="mx-auto flex h-14 max-w-lg items-center pl-4 pr-2">
         {section && (
-          <Link href={from === "route" || from === "penalties" ? `${base}/${from}` : `${base}/admin`} aria-label="Back" className={cx(iconLink, "-ml-4")}>
+          <Link href={from === "teams" || from === "route" || from === "penalties" ? `${base}/${from}` : `${base}/admin`} aria-label="Back" className={cx(iconLink, "-ml-4")}>
             <ChevronLeftIcon size={24} />
           </Link>
         )}

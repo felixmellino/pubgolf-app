@@ -217,6 +217,32 @@ describe("team draw", () => {
     expect(first.size).toBe(4);
   });
 
+  it.each([
+    [3, [3, 3, 4]],
+    [4, [4, 4, 2]],
+    [5, [5, 5]],
+  ])("draws teams of %i", async (size, expected) => {
+    roster(10);
+    for (let undrawn = 10; undrawn > 0; undrawn--) {
+      expect((await call(EVENT_A, { action: "drawPlayer", undrawn, size }, auth())).status).toBe(200);
+    }
+    expect(sizes()).toEqual(expected);
+  });
+
+  it("removes all teams for a new draw, keeps scores, and leaves other events alone", async () => {
+    roster(4);
+    for (let left = 4; left > 0; left--) await draw(left);
+    fake.db.tables.scores = [{ id: "s", event_id: EVENT_A, bar_id: BAR, player_id: pid(0), strokes: 3 }];
+    fake.db.tables.teams.push({ id: "other", event_id: EVENT_B, name: "B" });
+    expect((await call(EVENT_A, { action: "resetTeams" })).status).toBe(401);
+    expect(sizes().slice(0, 2)).toEqual([2, 2]);
+    expect((await call(EVENT_A, { action: "resetTeams" }, auth())).status).toBe(200);
+    expect(fake.db.tables.teams.map((t) => t.id)).toEqual(["other"]);
+    expect(fake.db.tables.players.every((p) => p.team_id === null)).toBe(true);
+    expect(fake.db.tables.scores).toHaveLength(1);
+    expect((await draw(4)).status).toBe(200);
+  });
+
   it("ignores a repeated tap", async () => {
     roster(4);
     expect((await draw(4)).status).toBe(200);

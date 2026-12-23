@@ -2,11 +2,13 @@
 
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { TEAM_SIZE, teamsToCome } from "@/lib/draw";
+import { DEFAULT_TEAM_SIZE, MAX_TEAM_SIZE, currentTeamSize, teamsToCome } from "@/lib/draw";
 import { teamHex } from "@/lib/teams";
-import type { PlayerRow } from "@/lib/types";
+import type { PlayerRow, TeamRow } from "@/lib/types";
+import { TeamSheet } from "../admin/players-section";
 import { useEvent, useSnapshot } from "../event-provider";
-import { Avatar, Button, Empty, List } from "../ui";
+import { ChevronRightIcon } from "../icons";
+import { Avatar, Button, Empty, List, Sheet, Stepper } from "../ui";
 
 const SPIN_SECONDS = 4.5;
 /** How long the drawn name stays on the wheel before its slice goes. */
@@ -76,35 +78,44 @@ function stopWithinSlice(): number {
 // ---------------------------------------------------------------------------
 
 export function TeamsView() {
-  const { teams, players, event } = useSnapshot();
+  const { teams, players, event, penaltyLog } = useSnapshot();
   const { admin, runAdmin, meId } = useEvent();
   const reduced = useReducedMotion();
   const rotate = useMotionValue(0);
   // Players whose team this screen has already revealed. Whoever has one on opening counts as revealed.
   const [revealed, setRevealed] = useState<ReadonlySet<string>>(() => new Set(players.filter((p) => p.team_id).map((p) => p.id)));
   const [landed, setLanded] = useState<string | null>(null);
-  /** Number of undrawn names when Spin was tapped; waiting until the snapshot has moved on. */
-  const [asked, setAsked] = useState<number | null>(null);
-
+  /** The admin's own spin: only that one turns the wheel here, teams edited by hand just show up. */
+  const [spin, setSpin] = useState<{ busy: boolean; id: string | null }>({ busy: false, id: null });
   const sending = useRef(false);
+  const [chosenSize, setChosenSize] = useState<number | null>(null);
+  const [editTeam, setEditTeam] = useState<TeamRow | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const order = new Map(teams.map((t, i) => [t.id, i]));
   const pending = players
     .filter((p) => p.team_id && !revealed.has(p.id))
     .sort((a, b) => (order.get(a.team_id!) ?? 0) - (order.get(b.team_id!) ?? 0));
   const returned = players.filter((p) => !p.team_id && revealed.has(p.id));
-  // Back on the wheel after a team was deleted, or several draws missed: catch up without replaying them all.
-  if (returned.length > 0 || pending.length > 1) {
+  const next = (admin ? (spin.busy ? null : pending.find((p) => p.id === spin.id)) : pending.at(-1)) ?? null;
+  // Back on the wheel after a change by hand, or placed without a spin here: catch up without replaying.
+  const silent = admin && spin.busy ? [] : pending.filter((p) => p !== next);
+  if (returned.length > 0 || silent.length > 0) {
     const set = new Set(revealed);
     returned.forEach((p) => set.delete(p.id));
-    pending.slice(0, -1).forEach((p) => set.add(p.id));
+    silent.forEach((p) => set.add(p.id));
     setRevealed(set);
+    if (returned.some((p) => p.id === landed)) setLanded(null);
+    if (returned.some((p) => p.id === spin.id)) setSpin({ busy: false, id: null });
   }
 
-  const next = pending.at(-1) ?? null;
   const onWheel = players.filter((p) => !revealed.has(p.id) || !p.team_id);
   const undrawn = players.filter((p) => !p.team_id).length;
-  const waiting = asked !== null && asked === undrawn;
+  const waiting = spin.busy || (spin.id !== null && players.some((p) => p.id === spin.id && !p.team_id));
+  const size = chosenSize ?? currentTeamSize(teams, players);
+  const editable = !!admin && event.status !== "finished";
+  const settled = !waiting && next === null;
 
   const nextId = next?.id ?? null;
   const wheelKey = onWheel.map((p) => p.id).join();
@@ -116,7 +127,7 @@ export function TeamsView() {
     const from = rotate.get() % 360;
     rotate.set(from);
     let hold: ReturnType<typeof setTimeout> | undefined;
-    const spin = animate(rotate, 360 * 6 + stop, {
+    const turn = animate(rotate, 360 * 6 + stop, {
       duration: reduced ? 0 : SPIN_SECONDS,
       ease: [0.12, 0.7, 0.1, 1],
       onComplete: () => {
@@ -125,7 +136,7 @@ export function TeamsView() {
       },
     });
     return () => {
-      spin.stop();
+      turn.stop();
       clearTimeout(hold);
     };
   }, [nextId, wheelKey, reduced, rotate]);
@@ -133,11 +144,12 @@ export function TeamsView() {
   async function draw() {
     if (sending.current) return; // a second tap before the button is disabled
     sending.current = true;
-    setAsked(undrawn);
+    setSpin({ busy: true, id: null });
     try {
-      await runAdmin({ action: "drawPlayer", undrawn });
+      const { playerId } = await runAdmin<{ playerId: string }>({ action: "drawPlayer", undrawn, size });
+      setSpin({ busy: false, id: playerId });
     } catch {
-      setAsked(null); // runAdmin already showed the reason.
+      setSpin({ busy: false, id: null }); // runAdmin already showed the reason.
     } finally {
       sending.current = false;
     }
@@ -152,8 +164,8 @@ export function TeamsView() {
   if (players.length === 0) return <Empty>No players yet</Empty>;
 
   const rows = [
-    ...teams.map((t) => ({ id: t.id, name: t.name, color: t.color as string | null, members: players.filter((p) => p.team_id === t.id && visible(p)) })),
-    ...Array.from({ length: teamsToCome(teams, players) }, (_, i) => ({ id: `next-${i}`, name: "", color: null, members: [] as PlayerRow[] })),
+    ...teams.map((t) => ({ team: t as TeamRow | null, id: t.id, name: t.name, color: t.color as string | null, members: players.filter((p) => p.team_id === t.id && visible(p)) })),
+    ...Array.from({ length: teamsToCome(teams, players, size) }, (_, i) => ({ team: null, id: `next-${i}`, name: "", color: null, members: [] as PlayerRow[] })),
   ];
 
   return (
@@ -179,32 +191,73 @@ export function TeamsView() {
           </AnimatePresence>
         </div>
       )}
-      {admin && undrawn > 0 && event.status !== "finished" && (
-        <Button variant="primary" block className="mb-4" disabled={waiting || next !== null} onClick={() => void draw()}>
-          Spin
-        </Button>
+      {editable && drawing && (
+        <div className="mb-4">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-[17px] font-medium">Per team</span>
+            <Stepper label="Players per team" value={size} min={DEFAULT_TEAM_SIZE} max={MAX_TEAM_SIZE} onChange={(v) => setChosenSize(v ?? DEFAULT_TEAM_SIZE)} />
+          </div>
+          <Button variant="primary" block disabled={!settled || undrawn === 0} onClick={() => void draw()}>
+            Spin
+          </Button>
+        </div>
       )}
       <List>
         {rows.map((t) => (
-          <div key={t.id} className="flex min-h-14 items-center gap-3 px-4 py-2">
+          <div key={t.id} className="relative flex min-h-14 items-center gap-3 px-4 py-2">
+            {editable && t.team && (
+              <button type="button" aria-label={`Edit ${t.name}`} disabled={!settled} onClick={() => setEditTeam(t.team)} className="absolute inset-0 active:bg-text/5" />
+            )}
             <span className="size-3 shrink-0 rounded-full" style={{ background: t.color ? teamHex(t.color) : "var(--color-line-strong)" }} />
             <div className="min-w-0 flex-1">
               {t.name && <p className="mb-1 truncate text-xs font-semibold text-muted">{t.name}</p>}
               <div className="grid grid-cols-2 gap-x-3 gap-y-2">
                 {t.members.map((p) => (
-                  <motion.span key={p.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex min-w-0 items-center gap-2">
+                  <motion.span key={p.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex min-w-0 items-center gap-2">
                     <Avatar name={p.name} color={t.color} size={32} />
                     <span className={p.id === meId ? "truncate text-[17px] font-semibold" : "truncate text-[17px]"}>{p.name}</span>
                   </motion.span>
                 ))}
-                {Array.from({ length: drawing ? Math.max(0, TEAM_SIZE - t.members.length) : 0 }, (_, i) => (
+                {Array.from({ length: drawing ? Math.max(0, size - t.members.length) : 0 }, (_, i) => (
                   <span key={i} aria-hidden="true" className="size-8 rounded-full border-2 border-dashed border-line-strong" />
                 ))}
               </div>
             </div>
+            {editable && t.team && <ChevronRightIcon size={18} className="shrink-0 text-faint" />}
           </div>
         ))}
       </List>
+      {editable && teams.length > 0 && (
+        <Button variant="ghost" block className="mt-4" disabled={!settled} onClick={() => setConfirmReset(true)}>
+          Draw again
+        </Button>
+      )}
+      {editTeam && <TeamSheet team={editTeam} onClose={() => setEditTeam(null)} />}
+      <Sheet open={confirmReset} onClose={() => setConfirmReset(false)} title="Remove all teams?">
+        <p className="text-[15px] text-muted">
+          Sips stay.{penaltyLog.some((p) => p.team_id) && " Team penalties are deleted."}
+        </p>
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <Button onClick={() => setConfirmReset(false)}>Cancel</Button>
+          <Button
+            variant="danger"
+            disabled={resetting}
+            onClick={async () => {
+              setResetting(true);
+              try {
+                await runAdmin({ action: "resetTeams" });
+                setConfirmReset(false);
+              } catch {
+                // runAdmin already showed the reason.
+              } finally {
+                setResetting(false);
+              }
+            }}
+          >
+            Remove
+          </Button>
+        </div>
+      </Sheet>
     </div>
   );
 }

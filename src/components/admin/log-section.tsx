@@ -59,6 +59,8 @@ function describe(row: AuditLogRow, snap: EventSnapshot): string {
       return `Photo removed: ${name(before)}`;
     case "drawPlayer":
       return `Drawn: ${name(before)} → ${String(after?.team ?? "")}`;
+    case "resetTeams":
+      return "All teams removed";
     case "drawTeams":
       return "Teams drawn at random";
     case "createBar":

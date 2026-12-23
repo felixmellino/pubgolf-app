@@ -9,7 +9,7 @@ import { OpenBarsNotice } from "../open-bars-notice";
 import { Avatar, Empty, cx } from "../ui";
 
 /**
- * Read-only scorecard. Rows = players grouped by team, columns = bars.
+ * Scorecard; the admin's cells link to score entry. Rows = players grouped by team, columns = bars.
  * Up to 9 bars fit a phone without sideways scrolling (tighter from 7 bars on);
  * beyond that the bars scroll while the name and Total columns stay pinned
  * (opaque, above the scrolling cells) so nothing slides underneath them.
@@ -42,6 +42,8 @@ export function ScorecardView() {
   const stickyTotal = "sticky right-0 z-20";
   const compact = bars.length > 6;
   // Few bars: names fit side by side. More: they stand upright.
+  // The admin taps any score to correct it.
+  const editable = !!admin && event.status !== "finished";
   const upright = bars.length > 3;
   // The current bar is naturally incomplete; only point out the ones already left behind.
   const gaps = event.status === "finished" ? [] : openBars(snap, event.current_bar_id).filter((o) => o.bar.id !== event.current_bar_id);
@@ -100,8 +102,16 @@ export function ScorecardView() {
                       {bars.map((b) => {
                         const v = cell(b.id, p.id);
                         return (
-                          <td key={b.id} className={cx("tabular py-2.5 text-center", !compact && "px-0.5", !v ? "text-faint" : "text-text")}>
-                            {v === 0 ? "–" : (v ?? "·")}
+                          <td key={b.id} className={cx("tabular h-px p-0 text-center", !v ? "text-faint" : "text-text")}>
+                            {editable ? (
+                              <Link href={`/e/${code}/enter?bar=${b.id}`} aria-label={`Edit ${p.name}, ${b.name}`} className="flex h-full items-center justify-center py-2.5 active:bg-surface-2">
+                                {v === 0 ? "–" : (v ?? "·")}
+                              </Link>
+                            ) : v === 0 ? (
+                              "–"
+                            ) : (
+                              (v ?? "·")
+                            )}
                           </td>
                         );
                       })}
