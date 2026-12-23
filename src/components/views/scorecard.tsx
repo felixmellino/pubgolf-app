@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { formatScore } from "@/lib/standings";
+import { formatScore, openBars } from "@/lib/standings";
 import { teamHex } from "@/lib/teams";
 import type { PlayerRow, TeamRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
+import { OpenBarsNotice } from "../open-bars-notice";
 import { Avatar, Empty, cx } from "../ui";
 
 /**
@@ -14,8 +15,9 @@ import { Avatar, Empty, cx } from "../ui";
  * (opaque, above the scrolling cells) so nothing slides underneath them.
  */
 export function ScorecardView() {
-  const { bars, players, teams, scores, event } = useSnapshot();
-  const { standings, meId, code } = useEvent();
+  const snap = useSnapshot();
+  const { bars, players, teams, scores, event } = snap;
+  const { standings, meId, code, admin } = useEvent();
 
   if (bars.length === 0 || players.length === 0) {
     return (
@@ -39,6 +41,10 @@ export function ScorecardView() {
   const stickyCell = "sticky left-0 z-20";
   const stickyTotal = "sticky right-0 z-20";
   const compact = bars.length > 6;
+  // Few bars: names fit side by side. More: they stand upright.
+  const upright = bars.length > 3;
+  // The current bar is naturally incomplete; only point out the ones already left behind.
+  const gaps = event.status === "finished" ? [] : openBars(snap, event.current_bar_id).filter((o) => o.bar.id !== event.current_bar_id);
   const nameCell = compact ? "pl-4 pr-1" : "pl-4 pr-2";
   const totalCell = compact ? "pl-0.5 pr-4" : "pl-1 pr-4";
 
@@ -55,16 +61,18 @@ export function ScorecardView() {
                     key={b.id}
                     scope="col"
                     title={b.name}
-                    className={cx(compact ? "w-[22px] min-w-[22px]" : "w-8 min-w-8 px-0.5", "p-0 text-center text-xs font-semibold", i === currentIdx ? "text-text" : "text-muted")}
+                    className={cx(compact ? "w-[22px] min-w-[22px]" : "w-8 min-w-8 px-0.5", "h-px p-0 align-bottom text-xs font-semibold", i === currentIdx ? "text-brand" : "text-muted")}
                   >
-                    <Link href={`/e/${code}/route#bar-${b.id}`} aria-label={`${i + 1} ${b.name}`} className="flex h-12 items-center justify-center">
-                      <span className={cx("tabular inline-flex items-center justify-center rounded-full", compact ? "size-5" : "size-6", i === currentIdx && "bg-accent text-accent-ink")}>
-                        {i + 1}
-                      </span>
+                    <Link href={`/e/${code}/route#bar-${b.id}`} aria-label={b.name} className="flex h-full min-h-12 items-end justify-center py-2">
+                      {upright ? (
+                        <span className="max-h-32 rotate-180 truncate leading-none [writing-mode:vertical-rl]">{b.name}</span>
+                      ) : (
+                        <span className="line-clamp-2 max-w-20 break-words text-center leading-tight">{b.name}</span>
+                      )}
                     </Link>
                   </th>
                 ))}
-                <th className={cx(stickyTotal, totalCell, "bg-surface w-11 min-w-11 text-right text-xs font-semibold text-muted")}>Total</th>
+                <th className={cx(stickyTotal, totalCell, "bg-surface w-11 min-w-11 pb-2 align-bottom text-right text-xs font-semibold text-muted")}>Total</th>
               </tr>
             </thead>
             {groups.map(({ team, members }) => (
@@ -109,6 +117,7 @@ export function ScorecardView() {
           </table>
         </div>
       </div>
+      {admin && <OpenBarsNotice bars={gaps} code={code} className="mt-4" />}
     </div>
   );
 }

@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SECTION_TITLE, adminSection } from "@/lib/admin-sections";
 import { forgetEvent } from "@/lib/storage";
 import { CharacterPicker } from "./character-picker";
 import { useEvent } from "./event-provider";
-import { ChevronLeftIcon, CloudOffIcon, EditIcon, GearIcon, GridIcon, PlusIcon, RouteIcon, TrophyIcon, WarningIcon } from "./icons";
+import { ChevronLeftIcon, CloudOffIcon, EditIcon, GearIcon, GridIcon, PlusIcon, RouteIcon, TrophyIcon, UsersIcon, WarningIcon } from "./icons";
 import { Rules } from "./rules";
 import { Avatar, Button, Sheet, cx } from "./ui";
 
@@ -38,10 +38,12 @@ function ConnectionBadge() {
 /** Your avatar; opens what you rarely need: rules, picking a character, other events. */
 function MeButton() {
   const { snapshot, meId, setWatching } = useEvent();
+  const onTeams = usePathname().endsWith("/teams");
   const [open, setOpen] = useState(false);
   if (!snapshot) return null;
   const me = snapshot.players.find((p) => p.id === meId);
-  const team = me && snapshot.teams.find((t) => t.id === me.team_id);
+  // Neutral on the Teams page, so your color doesn't give the draw away while the wheel still turns.
+  const team = me && !onTeams && snapshot.teams.find((t) => t.id === me.team_id);
   return (
     <>
       <button
@@ -51,7 +53,7 @@ function MeButton() {
         className="inline-flex size-12 shrink-0 items-center justify-center"
       >
         {me ? (
-          <Avatar name={me.name} color={team?.color} size={34} />
+          <Avatar name={me.name} color={team ? team.color : null} size={34} />
         ) : (
           <span className="inline-flex size-[34px] items-center justify-center rounded-full bg-surface-2 text-sm font-semibold text-muted">?</span>
         )}
@@ -84,7 +86,8 @@ function Header() {
   const page = pathname.split("/")[3] ?? "";
   const section = page === "admin" ? adminSection(params.get("s")) : null;
   const titles: Record<string, string> = {
-    "": snapshot.event.status === "finished" ? "Awards" : "Ranking",
+    "": snapshot.event.status === "finished" ? "Awards" : "Pubgolf",
+    teams: "Teams",
     scorecard: "Scorecard",
     enter: "Enter scores",
     route: "Route",
@@ -122,11 +125,13 @@ function Header() {
 }
 
 function BottomNav() {
-  const { code, admin } = useEvent();
+  const { code, admin, snapshot } = useEvent();
   const pathname = usePathname();
   const base = `/e/${code}`;
   const tabs = [
-    { href: base, label: "Ranking", icon: TrophyIcon },
+    snapshot?.event.status === "finished"
+      ? { href: base, label: "Awards", icon: TrophyIcon }
+      : { href: `${base}/teams`, label: "Teams", icon: UsersIcon },
     { href: `${base}/scorecard`, label: "Scorecard", icon: GridIcon },
     { href: `${base}/route`, label: "Route", icon: RouteIcon },
     { href: `${base}/penalties`, label: "Penalties", icon: WarningIcon },
@@ -171,6 +176,19 @@ function BottomNav() {
       </ul>
     </nav>
   );
+}
+
+/** The moment the event is finished, every phone goes to the awards, whatever page it is on. */
+function GoToAwards() {
+  const { code, snapshot } = useEvent();
+  const router = useRouter();
+  const status = snapshot?.event.status;
+  const before = useRef(status);
+  useEffect(() => {
+    if (status === "finished" && before.current && before.current !== "finished") router.replace(`/e/${code}`);
+    before.current = status;
+  }, [status, code, router]);
+  return null;
 }
 
 /** A deleted (or mistyped) event: drop what this device remembered about it. */
@@ -235,6 +253,7 @@ export function EventShell({ children }: { children: ReactNode }) {
 
   return (
     <>
+      <GoToAwards />
       <Header />
       <main className="mx-auto w-full max-w-lg flex-1 px-4 pt-2" style={{ paddingBottom: "calc(var(--tabbar) + 2rem)" }}>
         {children}

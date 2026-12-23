@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Pubgolf",
     short_name: "Pubgolf",
-    description: "Live leaderboard, scorecard and penalties for our pub golf night",
+    description: "Live scorecard, route and penalties for our pub golf night",
     id: "/",
     start_url: "/",
     scope: "/",

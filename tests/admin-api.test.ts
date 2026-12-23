@@ -160,6 +160,71 @@ describe("teams", () => {
   });
 });
 
+describe("team draw", () => {
+  const auth = () => ({ authorization: `Bearer ${tokenA}` });
+  const draw = (undrawn: number, headers = auth()) => call(EVENT_A, { action: "drawPlayer", undrawn }, headers);
+  const pid = (i: number) => `dddddddd-dddd-4ddd-8ddd-${String(i).padStart(12, "0")}`;
+
+  function roster(n: number) {
+    fake.db.tables.players = Array.from({ length: n }, (_, i) => ({ id: pid(i), event_id: EVENT_A, name: `P${i}`, team_id: null }));
+    fake.db.tables.teams = [];
+  }
+  const sizes = () => fake.db.tables.teams.map((t) => fake.db.tables.players.filter((p) => p.team_id === t.id).length);
+
+  it("is admin-only", async () => {
+    roster(4);
+    expect((await call(EVENT_A, { action: "drawPlayer", undrawn: 4 })).status).toBe(401);
+    expect((await draw(4, { authorization: `Bearer ${tokenB}` })).status).toBe(403);
+    expect(fake.db.writes).toEqual([]);
+  });
+
+  it("draws ten players into five teams of two, one at a time, only once", async () => {
+    roster(10);
+    for (let left = 10; left > 0; left--) {
+      expect((await draw(left)).status).toBe(200);
+      expect(fake.db.tables.players.filter((p) => !p.team_id)).toHaveLength(left - 1);
+    }
+    expect(sizes()).toEqual([2, 2, 2, 2, 2]);
+    expect(fake.db.tables.teams.map((t) => t.name)).toEqual(["Team 1", "Team 2", "Team 3", "Team 4", "Team 5"]);
+    expect(new Set(fake.db.tables.teams.map((t) => t.color)).size).toBe(5);
+    expect((await draw(1)).status).toBe(409);
+    expect(sizes()).toEqual([2, 2, 2, 2, 2]);
+  });
+
+  it("puts the odd one out into the last team", async () => {
+    roster(5);
+    for (let left = 5; left > 0; left--) await draw(left);
+    expect(sizes()).toEqual([2, 3]);
+  });
+
+  it("draws one name when two requests arrive at the same moment", async () => {
+    roster(10);
+    for (let left = 10; left > 0; left--) {
+      const results = await Promise.all([draw(left), draw(left), draw(left)]);
+      expect(results.some((r) => r.status === 200)).toBe(true);
+      expect(fake.db.tables.players.filter((p) => !p.team_id)).toHaveLength(left - 1);
+    }
+    expect(sizes()).toEqual([2, 2, 2, 2, 2]);
+  });
+
+  it("is random: starting over draws a different order, and everyone can come first", async () => {
+    const first = new Set<string>();
+    for (let i = 0; i < 120; i++) {
+      roster(4);
+      await draw(4); // the audit log keeps growing, as after deleting the teams
+      first.add(fake.db.tables.players.find((p) => p.team_id)!.id as string);
+    }
+    expect(first.size).toBe(4);
+  });
+
+  it("ignores a repeated tap", async () => {
+    roster(4);
+    expect((await draw(4)).status).toBe(200);
+    expect((await draw(4)).status).toBe(409);
+    expect(fake.db.tables.players.filter((p) => p.team_id)).toHaveLength(1);
+  });
+});
+
 describe("character claims (one device per character)", () => {
   const P2 = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
   const phoneA = "device-a-0123456789abcdef";

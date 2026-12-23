@@ -3,7 +3,7 @@
 Mobile-first Web-App (installierbare PWA) für unseren jährlichen Pubgolf-Abend.
 
 - **Ein Admin** verwaltet das Event (Bars, Teams, Spieler, Strafen), trägt als Einziger alle Scores ein und korrigiert sie.
-- **Alle anderen** öffnen den Link/QR-Code, wählen einmalig ihren Charakter („Wer bist du?“) und sehen live Leaderboard, Scorecard, Route und Strafen – rein lesend.
+- **Alle anderen** öffnen den Link/QR-Code, wählen einmalig ihren Charakter („Wer bist du?“) und sehen live Teams, Scorecard, Route und Strafen – rein lesend.
 - Admin-Zugang ohne Accounts: Beim Erstellen eines Events wird ein zufälliger Admin-Token erzeugt und einmalig als Admin-Link angezeigt. In der Datenbank liegt nur dessen Hash. Jeder Schreibzugriff wird serverseitig geprüft.
 
 **UI-Sprache:** Englisch.
@@ -19,11 +19,10 @@ Anforderungen, Annahmen und Scoring-Regeln: [SPEC.md](SPEC.md).
 | Bereich | Was es kann |
 | --- | --- |
 | Event & Beitritt | Event mit Name und Datum, gespielt wird im Team-Modus. Vorkonfigurierte Spieler (`src/lib/roster.ts`); jedes Gerät wählt einmalig seinen Charakter. |
-| Teams | Admin legt Teams an und wählt dabei Farbe und Spieler direkt aus (oder verteilt zufällig). Fotos pro Charakter hochladen. |
+| Teams | Admin legt Teams an und wählt dabei Farbe und Spieler direkt aus oder lost Zweierteams live am Glücksrad aus. Fotos pro Charakter hochladen. |
 | Route | Karte (OpenStreetMap) mit nummerierten Pins und Linie in Routen-Reihenfolge; Admin sucht Bars beim Anlegen per OSM-Suche (Name, Adresse, Position werden übernommen). Admin setzt die aktuelle Bar – alle sehen sie live. |
 | Scorecard | Spieler × Bars, nach Teams gruppiert, passt aufs Handy ohne seitliches Scrollen. |
 | Enter (Admin) | Eigener Tab: Admin trägt pro Bar Schlucke mit großen +/−-Steppern ein und vergibt Strafen pro Spieler oder Team. |
-| Leaderboard | Rangliste nach Schlucken (wenigste gewinnen) mit Balken, Team antippen zeigt die Spieler; Verlaufs-Chart pro Bar – live und animiert. Kein Par. |
 | Strafen | Penalty catalog (default: spilled drink +1, fell over +2, threw up +5), penalty king, live ticker. |
 | Abschluss | Siegerehrung mit Podium, Konfetti und Statistik. Danach schreibgeschütztes Archiv (Admin kann wieder öffnen). |
 | Offline | Zuschauer sehen den letzten Stand weiter. Admin-Eingaben landen in einer lokalen Warteschlange und werden automatisch nachgesendet („ausstehend“ → „synchronisiert“). |
@@ -169,7 +168,7 @@ Für PWA-Installation und Kamera-QR-Scan muss die App über **HTTPS** erreichbar
 ```
 src/app/                    Seiten (App Router) und API-Routen
   api/events/…/admin        einziger Schreib-Endpunkt (Admin-Token)
-  e/[code]/…                Event: Leaderboard, Scorecard, Enter, Route, Penalties, Admin
+  e/[code]/…                Event: Teams, Scorecard, Enter, Route, Penalties, Admin
 src/components/             UI (views/, admin/, ui.tsx, event-provider.tsx)
 src/lib/server/             nur Server: Auth, Token, Aktionen, Service-Client
 src/lib/                    Scoring, Statistik, Offline-Queue, Typen

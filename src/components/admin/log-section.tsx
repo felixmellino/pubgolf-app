@@ -9,7 +9,7 @@ import { Empty, List } from "../ui";
 
 type Json = Record<string, unknown> | null;
 
-/** Human-readable German description of an audit entry. */
+/** Human-readable description of an audit entry. */
 function describe(row: AuditLogRow, snap: EventSnapshot): string {
   const before = row.before as Json;
   const after = row.after as Json;
@@ -57,6 +57,8 @@ function describe(row: AuditLogRow, snap: EventSnapshot): string {
       return `Photo updated: ${name(before)}`;
     case "removePlayerPhoto":
       return `Photo removed: ${name(before)}`;
+    case "drawPlayer":
+      return `Drawn: ${name(before)} → ${String(after?.team ?? "")}`;
     case "drawTeams":
       return "Teams drawn at random";
     case "createBar":

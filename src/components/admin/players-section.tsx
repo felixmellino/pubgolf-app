@@ -5,7 +5,7 @@ import { squareJpeg } from "@/lib/image";
 import { TEAM_COLORS, TEAM_COLOR_LABEL, nextTeamColor, teamHex, type TeamColor } from "@/lib/teams";
 import type { PlayerRow, TeamRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
-import { CheckIcon, ChevronRightIcon, PlusIcon, ShuffleIcon } from "../icons";
+import { CheckIcon, ChevronRightIcon, PlusIcon } from "../icons";
 import { Avatar, Button, Field, IconButton, List, SectionTitle, Sheet, cx } from "../ui";
 
 // ---------------------------------------------------------------------------
@@ -284,23 +284,15 @@ function PlayerSheet({ player, onClose }: { player: PlayerRow | "new"; onClose: 
 
 export function PlayersSection() {
   const { players, teams } = useSnapshot();
-  const { runAdmin } = useEvent();
   const [editTeam, setEditTeam] = useState<TeamRow | "new" | null>(null);
   const [editPlayer, setEditPlayer] = useState<PlayerRow | "new" | null>(null);
-  const [confirmShuffle, setConfirmShuffle] = useState(false);
-  const [drawing, setDrawing] = useState(false);
   const teamsById = new Map(teams.map((t) => [t.id, t]));
 
   return (
     <div>
-      <div className="mb-4 grid grid-cols-2 gap-2">
-        <Button variant="primary" onClick={() => setEditTeam("new")}>
-          <PlusIcon size={18} /> Add team
-        </Button>
-        <Button disabled={teams.length === 0 || players.length === 0} onClick={() => setConfirmShuffle(true)}>
-          <ShuffleIcon size={18} /> Shuffle
-        </Button>
-      </div>
+      <Button variant="primary" block className="mb-4" onClick={() => setEditTeam("new")}>
+        <PlusIcon size={18} /> Add team
+      </Button>
       {teams.length > 0 && (
         <List>
           {teams.map((t) => (
@@ -347,28 +339,6 @@ export function PlayersSection() {
         })}
       </List>
 
-      <Sheet open={confirmShuffle} onClose={() => setConfirmShuffle(false)} title="Shuffle all teams?">
-        <div className="grid grid-cols-2 gap-2">
-          <Button onClick={() => setConfirmShuffle(false)}>Cancel</Button>
-          <Button
-            variant="primary"
-            disabled={drawing}
-            onClick={async () => {
-              setDrawing(true);
-              try {
-                await runAdmin({ action: "drawTeams" });
-                setConfirmShuffle(false);
-              } catch {
-                // runAdmin already showed the reason.
-              } finally {
-                setDrawing(false);
-              }
-            }}
-          >
-            Shuffle
-          </Button>
-        </div>
-      </Sheet>
       {editTeam !== null && <TeamSheet team={editTeam} onClose={() => setEditTeam(null)} />}
       {editPlayer !== null && <PlayerSheet player={editPlayer} onClose={() => setEditPlayer(null)} />}
     </div>

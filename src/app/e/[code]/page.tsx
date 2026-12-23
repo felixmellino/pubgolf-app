@@ -1,5 +1,5 @@
-import { LeaderboardView } from "@/components/views/leaderboard";
+import { StartView } from "@/components/views/start";
 
-export default function LeaderboardPage() {
-  return <LeaderboardView />;
+export default function EventPage() {
+  return <StartView />;
 }

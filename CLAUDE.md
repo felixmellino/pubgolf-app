@@ -19,7 +19,7 @@ Mobile-first PWA for a pub golf night. One admin per event writes everything; ev
 - Standings are always derived (`src/lib/standings.ts`), never stored. Teams rank by average sips per player over complete bars only; a score of `0` means "not playing" (SPEC A26/A27).
 - Design: white page, ink type, one font (Figtree), deep green `--color-accent` for actions and the current bar (always with white `--color-accent-ink`), team colors from `src/lib/teams.ts` (fixed order, never color alone). Edge-to-edge `List` with hairlines; tinted `Card` only when something needs a frame. Tap targets ≥ 48px.
 - Text: as little as possible. No subtitles, hints or footnotes that repeat what the screen shows; the game rules live only in `src/components/rules.tsx`.
-- Structure: the header shows the page title, so views don't repeat it. The bottom bar has the same four tabs for everyone, plus the admin's + in the middle. Settings is one list (`/admin`); its sub-pages are `/admin?s=…` (`src/lib/admin-sections.ts`), and route and penalties link there from their own page.
+- Structure: the header shows the page title, so views don't repeat it. The bottom bar has the same four tabs for everyone (Teams, Scorecard, Route, Penalties), plus the admin's + in the middle. `/e/CODE` only forwards: Teams until everyone has a team, then Scorecard, Awards at the end. Settings is one list (`/admin`); its sub-pages are `/admin?s=…` (`src/lib/admin-sections.ts`), and route and penalties link there from their own page.
 - Players come from `src/lib/roster.ts`; play is team-only.
 
 ## Git

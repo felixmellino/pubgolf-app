@@ -1,8 +1,10 @@
 import "server-only";
+import { createHmac } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { TEAM_SIZE, nextTeamName, openTeam } from "@/lib/draw";
 import { TEAM_COLORS, nextTeamColor } from "@/lib/teams";
-import type { BarRow, EventRow, PenaltyTypeRow } from "@/lib/types";
+import type { BarRow, EventRow, PenaltyTypeRow, PlayerRow, TeamRow } from "@/lib/types";
 import { HttpError, assertDb } from "./http";
 
 // ---------------------------------------------------------------------------
@@ -61,7 +63,8 @@ export const adminActionSchema = z.discriminatedUnion("action", [
     playerIds: playerIds.optional(),
   }),
   z.object({ action: z.literal("deleteTeam"), teamId: id }),
-  z.object({ action: z.literal("drawTeams") }),
+  /** Draws one random player without a team into the next free place. `undrawn` = how many the caller still sees. */
+  z.object({ action: z.literal("drawPlayer"), undrawn: z.number().int().min(1) }),
 
   z.object({
     action: z.literal("createPlayer"),
@@ -221,13 +224,16 @@ async function setTeamMembers(db: Db, eventId: string, teamId: string, ids: stri
   }
 }
 
-function shuffle<T>(items: T[]): T[] {
-  const a = [...items];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
+/** 32 unpredictable but repeatable bytes for one draw. */
+function drawBytes(secret: string, state: (string | number)[]): Buffer {
+  return createHmac("sha256", secret).update(state.join("|")).digest();
+}
+
+function uuidFrom(bytes: Buffer): string {
+  const b = Buffer.from(bytes.subarray(0, 16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  return b.toString("hex").replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
 }
 
 export async function executeAdminAction(db: Db, eventId: string, a: AdminAction): Promise<unknown> {
@@ -312,21 +318,46 @@ export async function executeAdminAction(db: Db, eventId: string, a: AdminAction
       return null;
     }
 
-    case "drawTeams": {
-      const [{ data: teams, error: e1 }, { data: players, error: e2 }] = await Promise.all([
-        db.from("teams").select("id, sort_order").eq("event_id", eventId).order("sort_order"),
-        db.from("players").select("id, team_id").eq("event_id", eventId),
+    case "drawPlayer": {
+      const [{ data: teamRows, error: e1 }, { data: playerRows, error: e2 }, { data: secret, error: e3 }, { count, error: e4 }] = await Promise.all([
+        db.from("teams").select("*").eq("event_id", eventId).order("sort_order"),
+        db.from("players").select("id, name, team_id").eq("event_id", eventId),
+        db.from("event_secrets").select("admin_token_hash").eq("event_id", eventId).single(),
+        db.from("audit_log").select("id", { count: "exact", head: true }).eq("event_id", eventId).eq("action", a.action),
       ]);
       assertDb(e1);
       assertDb(e2);
-      if (!teams?.length) throw new HttpError(400, "Create teams first");
-      const assignment = shuffle(players ?? []).map((p, i) => ({ id: p.id as string, team_id: teams[i % teams.length].id as string }));
-      for (const row of assignment) {
-        const { error } = await db.from("players").update({ team_id: row.team_id }).eq("id", row.id).eq("event_id", eventId);
+      assertDb(e3);
+      assertDb(e4);
+      const teams = (teamRows ?? []) as TeamRow[];
+      const players = (playerRows ?? []) as Pick<PlayerRow, "id" | "name" | "team_id">[];
+      const undrawn = players.filter((p) => !p.team_id);
+      if (undrawn.length === 0) throw new HttpError(409, "Everyone already has a team");
+      // A repeated tap or a second admin phone must not draw twice.
+      if (undrawn.length !== a.undrawn) throw new HttpError(409, "Already drawn");
+
+      // Chance comes from the event's secret and the current state, so two requests arriving at the
+      // same moment draw the same name into the same team instead of two different ones.
+      const luck = drawBytes(secret!.admin_token_hash as string, [count ?? 0, ...undrawn.map((p) => p.id).sort()]);
+      const player = [...undrawn].sort((x, y) => (x.id < y.id ? -1 : 1))[luck.readUIntBE(0, 6) % undrawn.length];
+      let team: Pick<TeamRow, "id" | "name"> | null = openTeam(teams, players);
+      if (!team && teams.length > 0 && undrawn.length < TEAM_SIZE) team = teams[teams.length - 1];
+      if (!team) {
+        const created = {
+          id: uuidFrom(luck.subarray(16)),
+          event_id: eventId,
+          name: nextTeamName(teams.map((t) => t.name)),
+          color: nextTeamColor(teams.map((t) => t.color)),
+          sort_order: teams.length,
+        };
+        const { error } = await db.from("teams").upsert(created, { onConflict: "id", ignoreDuplicates: true });
         assertDb(error);
+        team = created;
       }
-      await audit(db, eventId, a.action, "players", null, players, assignment);
-      return null;
+      const { error } = await db.from("players").update({ team_id: team.id }).eq("id", player.id).eq("event_id", eventId);
+      assertDb(error);
+      await audit(db, eventId, a.action, "player", player.id, { name: player.name }, { team: team.name });
+      return { playerId: player.id, teamId: team.id };
     }
 
     case "createPlayer": {

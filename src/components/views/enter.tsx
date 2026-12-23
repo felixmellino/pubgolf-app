@@ -9,7 +9,8 @@ import { teamHex } from "@/lib/teams";
 import type { PlayerRow, TeamRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
 import { FinishEventSheet } from "../finish-event-sheet";
-import { ChevronRightIcon, DotsIcon } from "../icons";
+import { BarSheet } from "../admin/bars-section";
+import { ChevronRightIcon, DotsIcon, PlusIcon } from "../icons";
 import { NoAdmin } from "../no-admin";
 import { PenaltySheet, type Target } from "../penalty-sheet";
 import { Avatar, Button, Empty, IconButton, List, Sheet, Stepper, cx } from "../ui";
@@ -26,8 +27,9 @@ function ScoreInput() {
   const [target, setTarget] = useState<Target | null>(null);
   const [confirmNext, setConfirmNext] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [adding, setAdding] = useState(false);
 
-  const bar = bars.find((b) => b.id === selectedId) ?? bars.find((b) => b.id === event.current_bar_id) ?? bars[0] ?? null;
+  const bar = bars.find((b) => b.id === selectedId) ?? bars.find((b) => b.id === event.current_bar_id) ?? (event.current_bar_id ? bars.at(-1) : bars[0]) ?? null;
   const chipsRef = useRef<HTMLDivElement>(null);
   const positioned = useRef(false);
   const barId = bar?.id;
@@ -44,9 +46,10 @@ function ScoreInput() {
   if (!bar) {
     return (
       <Empty>
-        <Link href={`/e/${code}/admin?s=bars`} className="font-semibold text-brand">
-          Add bars
-        </Link>
+        <Button variant="primary" onClick={() => setAdding(true)}>
+          <PlusIcon size={18} /> Add bar
+        </Button>
+        {adding && <BarSheet bar="new" onClose={() => setAdding(false)} />}
       </Empty>
     );
   }
@@ -69,17 +72,17 @@ function ScoreInput() {
     { team: null, members: players.filter((p) => !p.team_id || !teams.some((t) => t.id === p.team_id)) },
   ].filter((g) => g.members.length > 0);
 
-  function goToNext() {
-    if (!next) return;
-    submit({ action: "setCurrentBar", barId: next.id });
-    setSelectedId(next.id);
+  function goTo(id: string) {
+    submit({ action: "setCurrentBar", barId: id });
+    setSelectedId(id);
     setConfirmNext(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   return (
     <div>
-      <div ref={chipsRef} className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 no-scrollbar" role="tablist" aria-label="Choose bar">
+      <div className="-mx-4 mb-3 flex items-center gap-2 pr-4">
+      <div ref={chipsRef} className="flex min-w-0 flex-1 gap-2 overflow-x-auto pl-4 no-scrollbar" role="tablist" aria-label="Choose bar">
         {bars.map((b, i) => (
           <button
             key={b.id}
@@ -97,6 +100,11 @@ function ScoreInput() {
             {b.id === event.current_bar_id && b.id !== bar.id && <span className="size-2 rounded-full bg-accent" aria-label="current" />}
           </button>
         ))}
+      </div>
+        {/* Outside the scrolling row, so it is always in reach: the route is decided on the way. */}
+        <IconButton label="Add bar" onClick={() => setAdding(true)} className="bg-accent-soft text-brand!">
+          <PlusIcon size={22} />
+        </IconButton>
       </div>
 
       {bar.drink && <p className="mb-4 text-[15px] text-muted">{bar.drink}</p>}
@@ -153,16 +161,19 @@ function ScoreInput() {
         <Button
           variant="primary"
           block
-          onClick={() => (missing.length > 0 ? setConfirmNext(true) : goToNext())}
+          onClick={() => (missing.length > 0 ? setConfirmNext(true) : goTo(next.id))}
         >
           {next.name} <ChevronRightIcon size={18} />
         </Button>
       )}
 
       {!next && (
-        <Button variant="primary" block onClick={() => setConfirmEnd(true)}>
-          Finish event <ChevronRightIcon size={18} />
-        </Button>
+        <div className="grid grid-cols-2 gap-2">
+          <Button onClick={() => setConfirmEnd(true)}>Finish event</Button>
+          <Button variant="primary" onClick={() => setAdding(true)}>
+            <PlusIcon size={18} /> Next bar
+          </Button>
+        </div>
       )}
       <FinishEventSheet open={confirmEnd} onClose={() => setConfirmEnd(false)} />
 
@@ -170,13 +181,21 @@ function ScoreInput() {
         <p className="text-[17px] font-semibold">{missing.map((p) => p.name).join(", ")}</p>
         <p className="mt-1 text-sm text-muted">{bar.name} won’t count until they have a score or skip it.</p>
         <div className="mt-6 grid grid-cols-2 gap-2">
-          <Button onClick={goToNext}>Move on</Button>
+          <Button onClick={() => next && goTo(next.id)}>Move on</Button>
           <Button variant="primary" onClick={() => setConfirmNext(false)}>
             Add scores
           </Button>
         </div>
       </Sheet>
 
+      {adding && (
+        <BarSheet
+          bar="new"
+          onClose={() => setAdding(false)}
+          // Same as "next": move on right away, unless scores are still missing here.
+          onAdded={(added) => !next && missing.length === 0 && goTo(added.id)}
+        />
+      )}
       {target && <PenaltySheet entry target={target} bar={bar} onClose={() => setTarget(null)} />}
     </div>
   );

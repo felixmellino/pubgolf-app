@@ -87,7 +87,8 @@ function PlaceSearch({ onPick }: { onPick: (p: PlaceResult) => void }) {
   );
 }
 
-function BarSheet({ bar, onClose }: { bar: BarRow | "new"; onClose: () => void }) {
+/** Add or edit a bar; `onAdded` gets the new bar once it is saved. */
+export function BarSheet({ bar, onClose, onAdded }: { bar: BarRow | "new"; onClose: () => void; onAdded?: (bar: BarRow) => void }) {
   const { runAdmin } = useEvent();
   const editing = bar !== "new" ? bar : null;
   const [form, setForm] = useState({
@@ -151,7 +152,9 @@ function BarSheet({ bar, onClose }: { bar: BarRow | "new"; onClose: () => void }
           disabled={busy || !payload.name}
           onClick={() =>
             run(() =>
-              editing ? runAdmin({ action: "updateBar", barId: editing.id, ...payload }) : runAdmin({ action: "createBar", ...payload }),
+              editing
+                ? runAdmin({ action: "updateBar", barId: editing.id, ...payload })
+                : runAdmin<BarRow>({ action: "createBar", ...payload }).then((added) => onAdded?.(added)),
             )
           }
         >
