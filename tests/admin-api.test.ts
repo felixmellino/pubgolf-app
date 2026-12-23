@@ -13,6 +13,7 @@ const { POST: adminPOST } = await import("@/app/api/events/[eventId]/admin/route
 const { POST: sessionPOST } = await import("@/app/api/admin/session/route");
 const { POST: claimPOST } = await import("@/app/api/events/[eventId]/claim/route");
 const { POST: placesPOST } = await import("@/app/api/events/[eventId]/places/route");
+const { POST: nearbyPOST } = await import("@/app/api/events/[eventId]/nearby-bars/route");
 
 const EVENT_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const EVENT_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -313,6 +314,47 @@ describe("place search proxy", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ data: { results: [{ name: "The Pub", lat: 52.5, lng: 13.4, kind: "pub" }] } });
     expect(spy.mock.calls.map(([u]) => new URL(String(u)).host)).toEqual(["photon.komoot.io", "nominatim.openstreetmap.org"]);
+    spy.mockRestore();
+  });
+});
+
+describe("nearby open bars", () => {
+  function nearby(headers: Record<string, string> = {}) {
+    return nearbyPOST(
+      new Request(`http://test/api/events/${EVENT_A}/nearby-bars`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: JSON.stringify({ lat: 52.5, lng: 13.4, timeZone: "Europe/Berlin" }),
+      }),
+      { params: Promise.resolve({ eventId: EVENT_A }) },
+    );
+  }
+
+  it("is admin-only and never calls out without a valid token", async () => {
+    const spy = vi.spyOn(globalThis, "fetch");
+    expect((await nearby()).status).toBe(401);
+    expect((await nearby({ authorization: `Bearer ${tokenB}` })).status).toBe(403);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it("returns the nearest bars even when Overpass lists them last", async () => {
+    // Farthest first, like an id-ordered response; the fake honors an `out … N` limit as Overpass does.
+    const elements = Array.from({ length: 150 }, (_, i) => ({
+      type: "node",
+      id: i + 1,
+      lat: 52.5 + (150 - i) * 0.0001,
+      lon: 13.4,
+      tags: { name: `Bar ${150 - i}`, amenity: "bar", opening_hours: "24/7" },
+    }));
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+      const limit = /out [a-z ]*(\d+);/.exec((init?.body as URLSearchParams).get("data") ?? "")?.[1];
+      return Response.json({ elements: limit ? elements.slice(0, Number(limit)) : elements });
+    });
+    const res = await nearby({ authorization: `Bearer ${tokenA}` });
+    expect(res.status).toBe(200);
+    const { data } = (await res.json()) as { data: { results: { name: string }[] } };
+    expect(data.results.map((r) => r.name)).toEqual(Array.from({ length: 50 }, (_, i) => `Bar ${i + 1}`));
     spy.mockRestore();
   });
 });

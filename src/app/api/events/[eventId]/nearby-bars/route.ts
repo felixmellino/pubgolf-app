@@ -13,6 +13,8 @@ const schema = z.object({
 
 const RADIUS_METERS = 2_000;
 const CACHE_MS = 2 * 60_000;
+/** Nearest open bars returned to the client; applied after sorting and filtering. */
+const MAX_RESULTS = 50;
 const OVERPASS_ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
   // Europe-wide regional replica, useful when the global public instance is busy.
@@ -81,9 +83,10 @@ export async function POST(req: Request, ctx: RouteContext<"/api/events/[eventId
     }
     const cacheKey = `${lat.toFixed(3)},${lng.toFixed(3)}`;
     const hit = cache.get(cacheKey);
-    if (hit && Date.now() - hit.at < CACHE_MS) return jsonOk({ results: filterOpenNearbyBars(hit.results, timeZone) });
+    if (hit && Date.now() - hit.at < CACHE_MS) return jsonOk({ results: filterOpenNearbyBars(hit.results, timeZone).slice(0, MAX_RESULTS) });
 
-    const query = `[out:json][timeout:9];(nwr(around:${RADIUS_METERS},${lat},${lng})["amenity"~"^(bar|pub|biergarten|nightclub)$"]["name"]["opening_hours"];);out center tags 100;`;
+    // No result limit here: Overpass cuts off by element id, not distance, which would drop close bars.
+    const query = `[out:json][timeout:9];(nwr(around:${RADIUS_METERS},${lat},${lng})["amenity"~"^(bar|pub|biergarten|nightclub)$"]["name"]["opening_hours"];);out center tags;`;
     let response: Response | null = null;
     for (const endpoint of OVERPASS_ENDPOINTS) {
       try {
@@ -108,7 +111,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/events/[eventId
     if (!response) throw new HttpError(502, "Nearby place search is temporarily unavailable. Try again in a moment.");
     const candidates = parseOverpass(await response.json(), lat, lng);
     cache.set(cacheKey, { at: Date.now(), results: candidates });
-    return jsonOk({ results: filterOpenNearbyBars(candidates, timeZone) });
+    return jsonOk({ results: filterOpenNearbyBars(candidates, timeZone).slice(0, MAX_RESULTS) });
   } catch (err) {
     return toErrorResponse(err);
   }
