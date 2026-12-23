@@ -8,6 +8,7 @@ import { missingByBar } from "@/lib/standings";
 import { teamHex } from "@/lib/teams";
 import type { PlayerRow, TeamRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
+import { GivePenalty } from "../give-penalty";
 import { FinishEventSheet } from "../finish-event-sheet";
 import { BarSheet } from "../admin/bars-section";
 import { ChevronRightIcon, DotsIcon, PlusIcon } from "../icons";
@@ -72,6 +73,9 @@ function ScoreInput() {
     { team: null, members: players.filter((p) => !p.team_id || !teams.some((t) => t.id === p.team_id)) },
   ].filter((g) => g.members.length > 0);
 
+  const netOf = (key: "player_id" | "team_id", id: string) =>
+    penaltyLog.filter((x) => x[key] === id && x.bar_id === bar.id).reduce((s, x) => s + x.strokes, 0);
+
   function goTo(id: string) {
     submit({ action: "setCurrentBar", barId: id });
     setSelectedId(id);
@@ -107,9 +111,13 @@ function ScoreInput() {
         </IconButton>
       </div>
 
+      <GivePenalty bar={bar} />
+
       {bar.drink && <p className="mb-4 text-[15px] text-muted">{bar.drink}</p>}
 
-      {groups.map(({ team, members }) => (
+      {groups.map(({ team, members }) => {
+        const teamNet = team ? netOf("team_id", team.id) : 0;
+        return (
         <section key={team?.id ?? "none"} className="mb-5">
           <div className="flex min-h-12 items-center justify-between">
             <p>
@@ -118,6 +126,7 @@ function ScoreInput() {
                 style={{ background: team ? teamHex(team.color) : "var(--color-faint)" }}
               />
               <span className="text-[15px] font-semibold">{team?.name ?? "No team"}</span>
+              {teamNet !== 0 && <span className={cx("tabular ml-2 text-xs font-semibold", teamNet < 0 ? "text-brand" : "text-danger")}>{formatStrokesDelta(teamNet)}</span>}
             </p>
             {team && (
               <IconButton label={`${team.name}: team penalty`} onClick={() => setTarget({ kind: "team", team })} className="-mr-3">
@@ -128,8 +137,7 @@ function ScoreInput() {
           <List>
             {members.map((p) => {
               const value = strokesOf(p.id);
-              const pens = penaltyLog.filter((x) => x.player_id === p.id && x.bar_id === bar.id);
-              const net = pens.reduce((s, x) => s + x.strokes, 0);
+              const net = netOf("player_id", p.id);
               return (
                 <div key={p.id} className="flex items-center gap-2 py-1.5 pl-4 pr-3">
                   <button
@@ -155,7 +163,8 @@ function ScoreInput() {
             })}
           </List>
         </section>
-      ))}
+        );
+      })}
 
       {next && (
         <Button

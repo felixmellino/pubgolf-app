@@ -35,9 +35,9 @@ function ConnectionBadge() {
   );
 }
 
-/** Your avatar; opens what you rarely need: rules, picking a character, other events. */
+/** Your avatar; opens what you rarely need: rules, penalties, picking a character, other events. */
 function MeButton() {
-  const { snapshot, meId, setWatching } = useEvent();
+  const { snapshot, meId, setWatching, code } = useEvent();
   const onTeams = usePathname().endsWith("/teams");
   const [open, setOpen] = useState(false);
   if (!snapshot) return null;
@@ -66,6 +66,13 @@ function MeButton() {
               Pick your character
             </Button>
           )}
+          <Link
+            href={`/e/${code}/penalties`}
+            onClick={() => setOpen(false)}
+            className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-surface-2 text-[15px] font-semibold active:bg-line"
+          >
+            <WarningIcon size={18} /> Penalties
+          </Link>
           <Link href="/?home=1" className="flex min-h-12 items-center justify-center rounded-2xl text-[15px] font-medium text-muted active:bg-surface-2">
             Switch event
           </Link>
@@ -91,6 +98,7 @@ function Header() {
     scorecard: "Scorecard",
     enter: "Enter scores",
     route: "Route",
+    ranking: "Ranking",
     penalties: "Penalties",
     admin: section ? SECTION_TITLE[section] : "Settings",
   };
@@ -129,12 +137,12 @@ function BottomNav() {
   const pathname = usePathname();
   const base = `/e/${code}`;
   const tabs = [
-    snapshot?.event.status === "finished"
-      ? { href: base, label: "Awards", icon: TrophyIcon }
-      : { href: `${base}/teams`, label: "Teams", icon: UsersIcon },
+    { href: `${base}/teams`, label: "Teams", icon: UsersIcon },
     { href: `${base}/scorecard`, label: "Scorecard", icon: GridIcon },
     { href: `${base}/route`, label: "Route", icon: RouteIcon },
-    { href: `${base}/penalties`, label: "Penalties", icon: WarningIcon },
+    snapshot?.event.status === "finished"
+      ? { href: base, label: "Awards", icon: TrophyIcon }
+      : { href: `${base}/ranking`, label: "Ranking", icon: TrophyIcon },
   ];
   const tab = ({ href, label, icon: Icon }: (typeof tabs)[number]) => {
     const active = pathname === href;

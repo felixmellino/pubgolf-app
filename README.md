@@ -3,7 +3,7 @@
 Mobile-first Web-App (installierbare PWA) für unseren jährlichen Pubgolf-Abend.
 
 - **Ein Admin** verwaltet das Event (Bars, Teams, Spieler, Strafen), trägt als Einziger alle Scores ein und korrigiert sie.
-- **Alle anderen** öffnen den Link/QR-Code, wählen einmalig ihren Charakter („Wer bist du?“) und sehen live Teams, Scorecard, Route und Strafen – rein lesend.
+- **Alle anderen** öffnen den Link/QR-Code, wählen einmalig ihren Charakter („Wer bist du?“) und sehen live Teams, Scorecard, Route, Ranking und Strafen – rein lesend.
 - Admin-Zugang ohne Accounts: Beim Erstellen eines Events wird ein zufälliger Admin-Token erzeugt und einmalig als Admin-Link angezeigt. In der Datenbank liegt nur dessen Hash. Jeder Schreibzugriff wird serverseitig geprüft.
 
 **UI-Sprache:** Englisch.
@@ -168,7 +168,7 @@ Für PWA-Installation und Kamera-QR-Scan muss die App über **HTTPS** erreichbar
 ```
 src/app/                    Seiten (App Router) und API-Routen
   api/events/…/admin        einziger Schreib-Endpunkt (Admin-Token)
-  e/[code]/…                Event: Teams, Scorecard, Enter, Route, Penalties, Admin
+  e/[code]/…                Event: Teams, Scorecard, Enter, Route, Ranking, Penalties, Admin
 src/components/             UI (views/, admin/, ui.tsx, event-provider.tsx)
 src/lib/server/             nur Server: Auth, Token, Aktionen, Service-Client
 src/lib/                    Scoring, Statistik, Offline-Queue, Typen

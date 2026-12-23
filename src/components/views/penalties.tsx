@@ -1,12 +1,9 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
 import { formatStrokesDelta, timeOf } from "@/lib/format";
-import { teamHex } from "@/lib/teams";
 import { useEvent, useSnapshot } from "../event-provider";
-import { PenaltySheet, type Target } from "../penalty-sheet";
-import { Avatar, Button, Empty, List, SectionTitle, Sheet, cx } from "../ui";
+import { Avatar, Empty, List, SectionTitle, cx } from "../ui";
 
 function Value({ strokes }: { strokes: number }) {
   return (
@@ -14,47 +11,9 @@ function Value({ strokes }: { strokes: number }) {
   );
 }
 
-/** Admin: pick who gets it, then the penalty. */
-function GivePenalty() {
-  const { players, teams, bars, event } = useSnapshot();
-  const [picking, setPicking] = useState(false);
-  const [target, setTarget] = useState<Target | null>(null);
-  const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, "en"));
-  const pick = (t: Target) => {
-    setPicking(false);
-    setTarget(t);
-  };
-  return (
-    <>
-      <Button variant="primary" block className="mb-4" onClick={() => setPicking(true)}>
-        Give penalty
-      </Button>
-      <Sheet open={picking} onClose={() => setPicking(false)} title="Who?">
-        <div className="grid grid-cols-4 gap-1">
-          {sorted.map((p) => (
-            <button key={p.id} type="button" onClick={() => pick({ kind: "player", player: p })} className="flex flex-col items-center gap-1.5 rounded-2xl px-1 py-2.5 active:bg-surface-2">
-              <Avatar name={p.name} color={teams.find((t) => t.id === p.team_id)?.color} size={48} />
-              <span className="w-full truncate text-center text-sm font-medium">{p.name}</span>
-            </button>
-          ))}
-        </div>
-        <div className="mt-4 divide-y divide-line border-t border-line">
-          {teams.map((t) => (
-            <button key={t.id} type="button" onClick={() => pick({ kind: "team", team: t })} className="flex min-h-12 w-full items-center gap-3 text-left text-[15px] font-medium active:bg-surface-2">
-              <span className="size-3 rounded-full" style={{ background: teamHex(t.color) }} />
-              {t.name}
-            </button>
-          ))}
-        </div>
-      </Sheet>
-      {target && <PenaltySheet target={target} bar={bars.find((b) => b.id === event.current_bar_id) ?? null} onClose={() => setTarget(null)} />}
-    </>
-  );
-}
-
 export function PenaltiesView() {
-  const { penaltyTypes, penaltyLog, players, teams, bars, event } = useSnapshot();
-  const { meId, admin } = useEvent();
+  const { penaltyTypes, penaltyLog, players, teams, bars } = useSnapshot();
+  const { meId } = useEvent();
   const playersById = new Map(players.map((p) => [p.id, p]));
   const teamsById = new Map(teams.map((t) => [t.id, t]));
   const barName = (id: string | null) => (id ? bars.find((b) => b.id === id)?.name : undefined);
@@ -71,8 +30,6 @@ export function PenaltiesView() {
 
   return (
     <div>
-      {admin && event.status !== "finished" && players.length > 0 && <GivePenalty />}
-
       {penaltyTypes.length === 0 ? (
         <Empty>No penalties yet</Empty>
       ) : (
