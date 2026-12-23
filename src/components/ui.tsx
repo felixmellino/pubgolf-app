@@ -282,13 +282,14 @@ export function Stepper({
       </button>
       <span
         className={cx(
-          "tabular w-10 text-center text-[22px] font-semibold",
-          value === null ? "text-faint" : "text-text",
+          "tabular w-10 text-center font-semibold",
+          value === 0 ? "text-sm" : "text-[22px]",
+          !value ? "text-faint" : "text-text",
           pending && "opacity-70",
         )}
         aria-live="polite"
       >
-        {value ?? "–"}
+        {value === 0 ? "Out" : (value ?? "–")}
       </span>
       <button
         type="button"

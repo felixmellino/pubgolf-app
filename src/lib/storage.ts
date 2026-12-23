@@ -7,6 +7,7 @@ const ADMIN_KEY = "pubgolf.admin.v1"; // { [eventId]: AdminSession }
 const CHARACTER_KEY = "pubgolf.character.v1"; // chosen character name, per device (auto-pick in later events)
 const DEVICE_KEY = "pubgolf.device.v1"; // random device secret; the server only stores its hash
 const CLAIMS_KEY = "pubgolf.claims.v1"; // { [eventId]: playerId } characters this device has claimed
+const WATCH_KEY = "pubgolf.watching.v1"; // { [eventId]: true } events this device only watches
 const LAST_EVENT_KEY = "pubgolf.lastEvent.v1"; // join code
 const SNAPSHOT_PREFIX = "pubgolf.snapshot.v1."; // + join code
 
@@ -75,6 +76,18 @@ export function setClaim(eventId: string, playerId: string | null): void {
   write(CLAIMS_KEY, all);
 }
 
+/** "Just watching": this device follows the event without picking a character. */
+export function isWatching(eventId: string): boolean {
+  return read<Record<string, boolean>>(WATCH_KEY, {})[eventId] === true;
+}
+
+export function storeWatching(eventId: string, watching: boolean): void {
+  const all = read<Record<string, boolean>>(WATCH_KEY, {});
+  if (watching) all[eventId] = true;
+  else delete all[eventId];
+  write(WATCH_KEY, all);
+}
+
 /** The character (player name) chosen on this device. Kept across events. */
 export function getCharacter(): string | null {
   return read<string | null>(CHARACTER_KEY, null);
@@ -124,6 +137,22 @@ export function getCachedSnapshot(joinCode: string): { snapshot: EventSnapshot; 
 
 export function cacheSnapshot(joinCode: string, snapshot: EventSnapshot): void {
   write(SNAPSHOT_PREFIX + joinCode.toUpperCase(), { snapshot, savedAt: Date.now() });
+}
+
+/** Extracts the token from a pasted admin link (or a bare token). */
+export function tokenFromInput(input: string): string | null {
+  const text = input.trim();
+  const fromLink = /[?&]token=([^&#\s]+)/.exec(text)?.[1];
+  const token = fromLink ? safeDecode(fromLink) : text;
+  return /^[A-Za-z0-9_-]{20,200}$/.test(token) ? token : null;
+}
+
+function safeDecode(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
 }
 
 export function adminLink(origin: string, token: string): string {

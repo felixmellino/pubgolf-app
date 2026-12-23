@@ -3,11 +3,65 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { formatStrokesDelta, newId, timeOf } from "@/lib/format";
+import { NOT_PLAYING, missingByBar } from "@/lib/standings";
 import { teamHex } from "@/lib/teams";
 import type { BarRow, PlayerRow, TeamRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
 import { ChevronRightIcon, CloseIcon, PlusIcon } from "../icons";
 import { Avatar, Button, Card, Empty, Field, IconButton, PageTitle, Sheet, Stepper, cx, useToast } from "../ui";
+
+// ---------------------------------------------------------------------------
+// "Not playing": skip a bar or sit out the rest of the night
+// ---------------------------------------------------------------------------
+
+function NotPlaying({ player, bar }: { player: PlayerRow; bar: BarRow }) {
+  const { bars, scores } = useSnapshot();
+  const { submit } = useEvent();
+  const toast = useToast();
+  const scoreAt = (barId: string) => scores.find((s) => s.bar_id === barId && s.player_id === player.id)?.strokes ?? null;
+  const set = (barId: string, strokes: number | null) => submit({ action: "setScore", barId, playerId: player.id, strokes });
+  const fromHere = bars.slice(bars.indexOf(bar));
+  const isOut = scoreAt(bar.id) === NOT_PLAYING;
+  const canLeave = fromHere.some((b) => scoreAt(b.id) === null);
+  const canReturn = fromHere.some((b) => scoreAt(b.id) === NOT_PLAYING);
+
+  return (
+    <div className="mb-5">
+      <p className="mb-2 text-[13px] font-medium text-muted">Not playing (won’t count for the team average)</p>
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          onClick={() => {
+            set(bar.id, isOut ? null : NOT_PLAYING);
+            toast(isOut ? `${player.name} plays ${bar.name}` : `${player.name} skips ${bar.name}`);
+          }}
+        >
+          {isOut ? "Play this bar" : "Skip this bar"}
+        </Button>
+        {canLeave || !canReturn ? (
+          <Button
+            disabled={!canLeave}
+            onClick={() => {
+              // Only fills gaps: a score already entered for this bar stays.
+              for (const b of fromHere) if (scoreAt(b.id) === null) set(b.id, NOT_PLAYING);
+              toast(`${player.name} is out for the night`);
+            }}
+          >
+            Out for the night
+          </Button>
+        ) : (
+          <Button
+            onClick={() => {
+              for (const b of fromHere) if (scoreAt(b.id) === NOT_PLAYING) set(b.id, null);
+              toast(`${player.name} is back in`);
+            }}
+          >
+            Back in
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Penalties & bonuses sheet
@@ -34,7 +88,9 @@ function PenaltySheet({ target, bar, onClose }: { target: Target; bar: BarRow | 
   }
 
   return (
-    <Sheet open onClose={onClose} title={`Penalties · ${name}`}>
+    <Sheet open onClose={onClose} title={name}>
+      {target.kind === "player" && bar && <NotPlaying player={target.player} bar={bar} />}
+      <p className="mb-2 text-[13px] font-medium text-muted">Penalties</p>
       {penaltyTypes.length > 0 && (
         <div className="grid grid-cols-2 gap-2">
           {penaltyTypes.map((t) => (
@@ -140,6 +196,7 @@ function ScoreInput() {
   const { bars, players, teams, scores, penaltyLog, event } = snap;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [target, setTarget] = useState<Target | null>(null);
+  const [confirmNext, setConfirmNext] = useState(false);
 
   const bar = bars.find((b) => b.id === selectedId) ?? bars.find((b) => b.id === event.current_bar_id) ?? bars[0] ?? null;
   const chipsRef = useRef<HTMLDivElement>(null);
@@ -162,11 +219,20 @@ function ScoreInput() {
 
   const idx = bars.indexOf(bar);
   const next = bars[idx + 1] ?? null;
+  const missing = missingByBar(snap)[idx].missing;
   const strokesOf = (playerId: string) => scores.find((s) => s.bar_id === bar.id && s.player_id === playerId)?.strokes ?? null;
   const groups: { team: TeamRow | null; members: PlayerRow[] }[] = [
     ...teams.map((t) => ({ team: t, members: players.filter((p) => p.team_id === t.id) })),
     { team: null, members: players.filter((p) => !p.team_id || !teams.some((t) => t.id === p.team_id)) },
   ].filter((g) => g.members.length > 0);
+
+  function goToNext() {
+    if (!next) return;
+    submit({ action: "setCurrentBar", barId: next.id });
+    setSelectedId(next.id);
+    setConfirmNext(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   return (
     <div>
@@ -235,13 +301,13 @@ function ScoreInput() {
                     type="button"
                     onClick={() => setTarget({ kind: "player", player: p })}
                     className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left"
-                    aria-label={`${p.name}: penalties`}
+                    aria-label={`${p.name}: penalties and not playing`}
                   >
                     <Avatar name={p.name} color={team?.color} size={36} />
                     <span className="min-w-0">
                       <span className="block truncate text-[15px] font-medium">{p.name}</span>
                       <span className="block truncate text-xs text-muted">
-                        {value !== null ? `${value} sip${value === 1 ? "" : "s"}` : "No score yet"}
+                        {value === NOT_PLAYING ? "Not playing" : value !== null ? `${value} sip${value === 1 ? "" : "s"}` : "No score yet"}
                         {net !== 0 && <span className={cx("font-bold", net < 0 ? "text-brand" : "text-danger")}> · {formatStrokesDelta(net)}</span>}
                       </span>
                     </span>
@@ -258,21 +324,30 @@ function ScoreInput() {
         </section>
       ))}
 
-      <p className="mb-4 text-xs text-muted">Tap a name to hand out a penalty.</p>
+      <p className="mb-4 text-xs text-muted">Tap a name for penalties or if someone isn’t playing.</p>
 
       {next && (
         <Button
           variant="primary"
           block
-          onClick={() => {
-            submit({ action: "setCurrentBar", barId: next.id });
-            setSelectedId(next.id);
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
+          onClick={() => (missing.length > 0 ? setConfirmNext(true) : goToNext())}
         >
           On to hole {idx + 2}: {next.name} <ChevronRightIcon size={18} />
         </Button>
       )}
+
+      <Sheet open={confirmNext} onClose={() => setConfirmNext(false)} title="Scores missing">
+        <p className="text-sm leading-relaxed text-muted">
+          <span className="font-semibold text-text">{missing.map((p) => p.name).join(", ")}</span> {missing.length === 1 ? "has" : "have"} no score at{" "}
+          {bar.name}. This bar won’t count until everyone has a score or is marked as not playing.
+        </p>
+        <div className="mt-6 grid grid-cols-2 gap-2">
+          <Button onClick={goToNext}>Move on anyway</Button>
+          <Button variant="primary" onClick={() => setConfirmNext(false)}>
+            Add scores
+          </Button>
+        </div>
+      </Sheet>
 
       {target && <PenaltySheet target={target} bar={bar} onClose={() => setTarget(null)} />}
     </div>

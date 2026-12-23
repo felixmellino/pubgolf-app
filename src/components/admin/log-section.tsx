@@ -21,8 +21,9 @@ function describe(row: AuditLogRow, snap: EventSnapshot): string {
   switch (row.action) {
     case "setScore": {
       const [barId, playerId] = (row.entity_id ?? ":").split(":");
-      const from = before?.strokes ?? "–";
-      const to = after?.strokes ?? "–";
+      const show = (v: unknown) => (v === 0 ? "not playing" : (v ?? "–"));
+      const from = show(before?.strokes);
+      const to = show(after?.strokes);
       return `Score ${player(playerId)} @ ${bar(barId)}: ${from} → ${to}`;
     }
     case "addPenalty": {

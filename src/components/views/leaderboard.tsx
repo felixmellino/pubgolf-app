@@ -3,11 +3,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { TeamStanding } from "@/lib/standings";
+import { formatScore, openBars, type Standings, type TeamStanding } from "@/lib/standings";
 import { teamHex } from "@/lib/teams";
 import type { EventSnapshot } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
 import { ChevronDownIcon, ChevronRightIcon } from "../icons";
+import { OpenBarsNotice } from "../open-bars-notice";
 import { Avatar, Card, Empty, cx } from "../ui";
 import { Ceremony } from "./ceremony";
 
@@ -73,8 +74,8 @@ function TeamRow({ t, max, leaderTotal }: { t: TeamStanding; max: number; leader
             {t.team.name}
           </span>
           {leading && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-ink">Leading</span>}
-          {gap !== null && gap > 0 && <span className="tabular text-xs text-muted">+{gap}</span>}
-          <span className="tabular w-9 text-right text-lg font-semibold">{t.total}</span>
+          {gap !== null && gap > 0 && <span className="tabular text-xs text-muted">+{formatScore(Math.round(gap * 100) / 100)}</span>}
+          <span className="tabular min-w-9 text-right text-lg font-semibold">{formatScore(t.total)}</span>
           <ChevronDownIcon size={16} className={cx("shrink-0 text-faint transition-transform", open && "rotate-180")} />
         </div>
         <div className="ml-[2.375rem] mr-[1.5rem] mt-2 h-1 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
@@ -106,7 +107,7 @@ function TeamRow({ t, max, leaderTotal }: { t: TeamStanding; max: number; leader
             ))}
             {t.teamAdjustment !== 0 && (
               <li className="py-1.5 pl-[3.25rem] pr-[2.75rem] text-xs text-muted">
-                Team penalties {t.teamAdjustment > 0 ? `+${t.teamAdjustment}` : t.teamAdjustment}
+                Team penalties (shared) {t.teamAdjustment > 0 ? `+${t.teamAdjustment}` : t.teamAdjustment}
               </li>
             )}
             <li className="h-2" aria-hidden="true" />
@@ -117,7 +118,7 @@ function TeamRow({ t, max, leaderTotal }: { t: TeamStanding; max: number; leader
   );
 }
 
-function Standings({ teams }: { teams: TeamStanding[] }) {
+function StandingsList({ teams }: { teams: TeamStanding[] }) {
   const max = Math.max(1, ...teams.map((t) => t.total));
   const leader = teams.find((t) => t.rank === 1);
   return (
@@ -132,38 +133,23 @@ function Standings({ teams }: { teams: TeamStanding[] }) {
 }
 
 // ---------------------------------------------------------------------------
-// Progress chart: cumulative sips per team, hole by hole
+// Progress chart: cumulative average sips per player and team, hole by hole
 // ---------------------------------------------------------------------------
 
 interface Series {
   teamId: string;
   name: string;
   color: string;
-  values: number[]; // cumulative; index 0 = start (0), i = after hole i
+  values: number[]; // cumulative average per player; index 0 = start (0), i = after hole i
 }
 
-function buildSeries(snap: EventSnapshot): { series: Series[]; holes: number } {
-  const { bars, teams, players, scores, penaltyLog } = snap;
-  const barIndex = new Map(bars.map((b, i) => [b.id, i]));
-  const lastPlayed = Math.max(-1, ...scores.map((s) => barIndex.get(s.bar_id) ?? -1));
-  const holes = lastPlayed + 1;
-  const teamOfPlayer = new Map(players.map((p) => [p.id, p.team_id]));
-
-  const series = teams.map((team) => {
-    const perHole = new Array<number>(holes).fill(0);
-    for (const s of scores) {
-      const i = barIndex.get(s.bar_id);
-      if (i !== undefined && i < holes && teamOfPlayer.get(s.player_id) === team.id) perHole[i] += s.strokes;
-    }
-    for (const p of penaltyLog) {
-      const owner = p.team_id ?? (p.player_id ? teamOfPlayer.get(p.player_id) : null);
-      if (owner !== team.id || holes === 0) continue;
-      const i = p.bar_id ? barIndex.get(p.bar_id) : undefined;
-      perHole[i !== undefined && i < holes ? i : holes - 1] += p.strokes;
-    }
-    const values = [0];
-    for (const v of perHole) values.push(values[values.length - 1] + v);
-    return { teamId: team.id, name: team.name, color: teamHex(team.color), values };
+function buildSeries(snap: EventSnapshot, standings: Standings): { series: Series[]; holes: number } {
+  const holes = snap.bars.findLastIndex((b) => standings.countedBars.includes(b.id)) + 1;
+  // Fixed team order (not by rank), so lines and legend don't jump around.
+  const series = snap.teams.flatMap((team) => {
+    const t = standings.teams.find((x) => x.team.id === team.id);
+    if (!t || t.members.length === 0) return [];
+    return [{ teamId: team.id, name: team.name, color: teamHex(team.color), values: [0, ...t.cumulative.slice(0, holes)] }];
   });
   return { series, holes };
 }
@@ -182,7 +168,7 @@ function ProgressChart({ series, holes, barNames }: { series: Series[]; holes: n
   }, []);
 
   const H = 150;
-  const pad = { l: 26, r: 34, t: 8, b: 22 };
+  const pad = { l: 26, r: 42, t: 8, b: 22 };
   const maxY = Math.max(1, ...series.flatMap((s) => s.values));
   const niceMax = Math.ceil(maxY / 5) * 5;
   const x = (i: number) => pad.l + (i / holes) * (width - pad.l - pad.r);
@@ -226,7 +212,7 @@ function ProgressChart({ series, holes, barNames }: { series: Series[]; holes: n
           viewBox={`0 0 ${width} ${H}`}
           className="block touch-none select-none"
           role="img"
-          aria-label="Cumulative sips per hole and team"
+          aria-label="Cumulative average sips per player, by hole and team"
           onPointerMove={onPointer}
           onPointerDown={onPointer}
           onPointerLeave={() => setHover(null)}
@@ -261,7 +247,7 @@ function ProgressChart({ series, holes, barNames }: { series: Series[]; holes: n
           {active === null &&
             ends.map(({ s, y: ly }) => (
               <text key={s.teamId} x={width - pad.r + 8} y={ly + 3.5} fontSize={11} fill="var(--color-muted)" className="tabular">
-                {s.values[holes]}
+                {formatScore(s.values[holes])}
               </text>
             ))}
         </svg>
@@ -279,7 +265,7 @@ function ProgressChart({ series, holes, barNames }: { series: Series[]; holes: n
                 <p key={s.teamId} className="flex items-center gap-2 text-xs">
                   <span className="inline-block size-1.5 rounded-full" style={{ background: s.color }} />
                   <span className="flex-1 truncate">{s.name}</span>
-                  <span className="tabular">{s.values[active]}</span>
+                  <span className="tabular">{formatScore(s.values[active])}</span>
                 </p>
               ))}
           </div>
@@ -293,16 +279,19 @@ export function LeaderboardView() {
   const snap = useSnapshot();
   const { standings, admin, code } = useEvent();
   const { event, teams } = snap;
-  const progress = useMemo(() => buildSeries(snap), [snap]);
+  const progress = useMemo(() => buildSeries(snap, standings), [snap, standings]);
 
   if (event.status === "finished") return <Ceremony />;
+  // The current bar is naturally incomplete; only point out the ones already left behind.
+  const gaps = openBars(snap, event.current_bar_id).filter((o) => o.bar.id !== event.current_bar_id);
+  const counted = standings.countedBars.length;
 
   return (
     <div>
       <NowPlaying />
       <div className="mb-3 flex items-baseline justify-between">
         <h1 className="font-display text-[22px] font-semibold tracking-tight">Leaderboard</h1>
-        <span className="text-xs text-muted">sips · fewest wins</span>
+        <span className="text-xs text-muted">avg sips per player · fewest wins</span>
       </div>
       {teams.length === 0 ? (
         <Empty>
@@ -316,7 +305,15 @@ export function LeaderboardView() {
           )}
         </Empty>
       ) : (
-        <Standings teams={standings.teams} />
+        <>
+          <StandingsList teams={standings.teams} />
+          <p className="mt-2 px-1 text-xs text-muted">
+            {counted === 0
+              ? "Ranking starts once a bar has everyone’s score."
+              : `${counted} of ${snap.bars.length} bars counted. A bar counts once everyone’s score is in.`}
+          </p>
+          <OpenBarsNotice bars={gaps} className="mt-3" />
+        </>
       )}
       {progress.holes >= 2 && (
         <div className="mt-4">

@@ -5,9 +5,11 @@ import { motion } from "motion/react";
 import { useCallback, useEffect, useMemo } from "react";
 import { computeAwards } from "@/lib/awards";
 import { formatEventDate } from "@/lib/format";
+import { formatScore, openBars } from "@/lib/standings";
 import { useEvent, useSnapshot } from "../event-provider";
 import { TrophyIcon } from "../icons";
 import { teamHex } from "@/lib/teams";
+import { OpenBarsNotice } from "../open-bars-notice";
 import { Avatar, Button, Card, SectionTitle, cx } from "../ui";
 
 interface Entry {
@@ -60,7 +62,7 @@ function Podium({ entries }: { entries: Entry[] }) {
                   ))}
                 </div>
                 <p className={cx("max-w-full truncate px-1 text-center font-display", first ? "text-lg font-bold" : "text-sm font-bold")}>{e.name}</p>
-                <p className="tabular mb-2 text-lg font-bold">{e.total} <span className="text-xs font-semibold text-muted">sips</span></p>
+                <p className="tabular mb-2 text-lg font-bold">{formatScore(e.total)} <span className="text-xs font-semibold text-muted">avg</span></p>
               </>
             ) : (
               <p className="mb-2 text-sm text-faint">–</p>
@@ -113,7 +115,9 @@ export function Ceremony() {
         <h1 className="font-display text-[28px] font-semibold tracking-tight">Awards</h1>
       </header>
 
+      {admin && <OpenBarsNotice bars={openBars(snap, event.current_bar_id)} className="mb-6" />}
       <Podium entries={entries} />
+      <p className="-mt-4 mb-6 text-center text-xs text-muted">Average sips per player · fewest wins</p>
 
       {rest.length > 0 && (
         <Card className="divide-y divide-line">
@@ -121,7 +125,7 @@ export function Ceremony() {
             <div key={e.id} className="flex min-h-12 items-center gap-3 px-4">
               <span className="tabular w-6 text-muted">{e.rank ?? "–"}</span>
               <span className="flex-1 truncate">{e.name}</span>
-              <span className="tabular w-12 text-right font-bold">{e.total}</span>
+              <span className="tabular w-16 text-right font-bold">{formatScore(e.total)}</span>
             </div>
           ))}
         </Card>

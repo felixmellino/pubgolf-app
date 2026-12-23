@@ -1,5 +1,6 @@
 // End-of-event statistics for the ceremony screen. Derived, never stored.
 
+import { NOT_PLAYING } from "./standings";
 import type { BarRow, EventSnapshot, PlayerRow } from "./types";
 
 export interface Award {
@@ -20,7 +21,7 @@ function leaders<T>(items: T[], score: (t: T) => number, mode: "min" | "max"): T
 export function computeAwards(snap: Pick<EventSnapshot, "players" | "bars" | "scores" | "penaltyLog">): Award[] {
   const players = new Map<string, PlayerRow>(snap.players.map((p) => [p.id, p]));
   const bars = new Map<string, BarRow>(snap.bars.map((b) => [b.id, b]));
-  const scores = snap.scores.filter((s) => bars.has(s.bar_id) && players.has(s.player_id));
+  const scores = snap.scores.filter((s) => s.strokes !== NOT_PLAYING && bars.has(s.bar_id) && players.has(s.player_id));
   const awards: Award[] = [];
   const nameOf = (id: string) => players.get(id)?.name ?? "?";
   const unique = (ids: string[]) => [...new Set(ids)].map(nameOf);

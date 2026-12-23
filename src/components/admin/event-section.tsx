@@ -6,8 +6,10 @@ import { useEffect, useState } from "react";
 import { useIsClient } from "@/lib/use-is-client";
 import { adminLink, forgetEvent, removeAdminSession } from "@/lib/storage";
 import type { EventStatus } from "@/lib/types";
+import { openBars } from "@/lib/standings";
 import { useEvent, useSnapshot } from "../event-provider";
 import { ShareIcon } from "../icons";
+import { OpenBarsNotice } from "../open-bars-notice";
 import { Button, Card, CopyButton, Field, SectionTitle, Sheet, useToast } from "../ui";
 
 function JoinQr({ url }: { url: string }) {
@@ -30,7 +32,9 @@ function JoinQr({ url }: { url: string }) {
 }
 
 function StatusCard() {
-  const { event } = useSnapshot();
+  const snap = useSnapshot();
+  const { event } = snap;
+  const gaps = openBars(snap, event.current_bar_id);
   const { runAdmin } = useEvent();
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -78,10 +82,11 @@ function StatusCard() {
           This starts the awards ceremony and archives the result as read-only. You can reopen the event later if
           something needs fixing.
         </p>
+        <OpenBarsNotice bars={gaps} className="mt-4" />
         <div className="mt-6 grid grid-cols-2 gap-2">
           <Button onClick={() => setConfirmEnd(false)}>Cancel</Button>
           <Button variant="primary" disabled={busy} onClick={() => setStatus("finished")}>
-            Finish
+            {gaps.length > 0 ? "Finish anyway" : "Finish"}
           </Button>
         </div>
       </Sheet>

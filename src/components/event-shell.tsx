@@ -46,10 +46,23 @@ function ConnectionBadge() {
 }
 
 function MeBadge() {
-  const { snapshot, meId } = useEvent();
+  const { snapshot, meId, watching, setWatching } = useEvent();
   if (!snapshot) return null;
   const me = snapshot.players.find((p) => p.id === meId);
-  if (!me) return null;
+  if (!me) {
+    if (!watching) return null;
+    return (
+      <button
+        type="button"
+        onClick={() => setWatching(false)}
+        aria-label="Just watching. Tap to pick your character"
+        title="Just watching – tap to pick your character"
+        className="-m-1.5 inline-flex size-12 shrink-0 items-center justify-center"
+      >
+        <span className="inline-flex size-[34px] items-center justify-center rounded-full border border-dashed border-line-strong text-sm font-semibold text-muted">?</span>
+      </button>
+    );
+  }
   const team = snapshot.teams.find((t) => t.id === me.team_id);
   return (
     <span title={`You are ${me.name}`} aria-label={`You are ${me.name}`}>
@@ -168,7 +181,7 @@ function CenterMessage({ title, children }: { title: string; children?: ReactNod
 }
 
 export function EventShell({ children }: { children: ReactNode }) {
-  const { state, error, code, refresh, snapshot, meId, claimChecking } = useEvent();
+  const { state, error, code, refresh, snapshot, meId, watching, claimChecking } = useEvent();
 
   if (state === "loading") {
     return (
@@ -202,8 +215,8 @@ export function EventShell({ children }: { children: ReactNode }) {
     );
   }
 
-  // Everyone picks their character once per device before entering.
-  if (!meId && snapshot.players.length > 0) {
+  // Everyone picks their character once per device before entering (or chooses to just watch).
+  if (!meId && !watching && snapshot.players.length > 0) {
     if (claimChecking) {
       return (
         <main className="flex min-h-dvh items-center justify-center" aria-busy="true">

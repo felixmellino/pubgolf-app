@@ -16,7 +16,7 @@ Mobile-first PWA for a pub golf night. One admin per event writes everything; ev
 - All writes go through `POST /api/events/[eventId]/admin` (admin token). The only participant write is `POST /api/events/[eventId]/claim` (claim a free character for this device, one per device per event). Never write from the browser with the anon key; RLS forbids it anyway.
 - Server-only code lives in `src/lib/server/` and imports `server-only`. The service role key must never reach client code or a `NEXT_PUBLIC_` variable.
 - New tables: add a migration in `supabase/migrations/`, enable RLS, add a select-only policy, revoke writes from `anon`/`authenticated`, add to the `supabase_realtime` publication, and extend `tests/rls.test.ts`.
-- Standings are always derived (`src/lib/standings.ts`), never stored.
+- Standings are always derived (`src/lib/standings.ts`), never stored. Teams rank by average sips per player over complete bars only; a score of `0` means "not playing" (SPEC A26/A27).
 - Design: light, ink type, golf-green `--color-accent` for actions (always with white `--color-accent-ink`; `--color-accent-bright` on ink backgrounds), `--color-brand` for highlighted text, team colors from `src/lib/teams.ts` (fixed order, never color alone). Scores use bold tabular figures. Tap targets ≥ 48px.
 - Players come from `src/lib/roster.ts`; play is team-only.
 

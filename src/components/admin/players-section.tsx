@@ -301,8 +301,6 @@ export function PlayersSection() {
   const [drawing, setDrawing] = useState(false);
   const teamsById = new Map(teams.map((t) => [t.id, t]));
   const withoutTeam = players.filter((p) => !p.team_id || !teamsById.has(p.team_id));
-  const sizes = teams.map((t) => players.filter((p) => p.team_id === t.id).length);
-  const uneven = teams.length > 1 && new Set(sizes).size > 1;
 
   return (
     <div>
@@ -342,11 +340,6 @@ export function PlayersSection() {
             );
           })}
         </div>
-      )}
-      {uneven && (
-        <p className="mt-3 rounded-2xl bg-hot-soft px-4 py-3 text-xs font-medium text-danger">
-          Teams have different sizes ({sizes.join(" / ")}). All sips of a team count, so bigger teams are at a disadvantage.
-        </p>
       )}
       {teams.length > 0 && players.length > 0 && (
         <Button

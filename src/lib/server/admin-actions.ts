@@ -20,7 +20,8 @@ const mapsUrl = z
 const emoji = z.string().trim().max(8);
 const teamColor = z.enum(TEAM_COLORS);
 const playerIds = z.array(id).max(100);
-const strokes = z.number().int().min(1).max(20);
+/** 0 = not playing at this bar (excluded from the team average). */
+const strokes = z.number().int().min(0).max(20);
 const penaltyStrokes = z
   .number()
   .int()

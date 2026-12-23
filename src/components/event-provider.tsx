@@ -30,9 +30,11 @@ import {
   getCharacter,
   getClaim,
   getDeviceToken,
+  isWatching,
   setCharacter,
   setClaim,
   setLastEvent,
+  storeWatching,
   type AdminSession,
 } from "@/lib/storage";
 import { getBrowserDb } from "@/lib/supabase-browser";
@@ -66,6 +68,9 @@ interface EventContextValue {
   submit: (action: QueueableAction) => void;
   queue: QueueState;
   meId: string | null;
+  /** This device follows the event without a character. */
+  watching: boolean;
+  setWatching: (watching: boolean) => void;
   /** True while this device's stored pick is being checked with the server. */
   claimChecking: boolean;
   /** Claims a character for this device (once). Returns an error message on failure. */
@@ -87,7 +92,7 @@ export function useSnapshot(): EventSnapshot {
   return snapshot;
 }
 
-const EMPTY_STANDINGS: Standings = { players: [], teams: [] };
+const EMPTY_STANDINGS: Standings = { players: [], teams: [], countedBars: [] };
 const EMPTY_QUEUE: QueueState = { pending: [], settled: [], syncing: false, offline: false };
 const noopSubscribe = () => () => {};
 
@@ -172,6 +177,19 @@ export function EventProvider({ code, children }: { code: string; children: Reac
     [isClient, eventId, meVersion],
   );
   const meId = storedClaim && baseSnapshot?.players.some((p) => p.id === storedClaim) ? storedClaim : null;
+  const watching = useMemo(
+    () => isClient && !!eventId && isWatching(eventId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- meVersion re-reads storage
+    [isClient, eventId, meVersion],
+  );
+  const setWatching = useCallback(
+    (value: boolean) => {
+      if (!eventId) return;
+      storeWatching(eventId, value);
+      setMeVersion((v) => v + 1);
+    },
+    [eventId],
+  );
   // Event id whose stored pick has been checked with the server (state, so the gate re-renders).
   const [checkedEvent, setCheckedEvent] = useState<string | null>(null);
   const verified = useRef<string | null>(null);
@@ -342,6 +360,7 @@ export function EventProvider({ code, children }: { code: string; children: Reac
         return res.error;
       }
       setClaim(eventId, playerId);
+      storeWatching(eventId, false);
       setCharacter(baseSnapshot?.players.find((p) => p.id === playerId)?.name ?? null);
       setMeVersion((v) => v + 1);
       refresh();
@@ -366,6 +385,8 @@ export function EventProvider({ code, children }: { code: string; children: Reac
     submit,
     queue,
     meId,
+    watching,
+    setWatching,
     claimChecking,
     claim,
   };

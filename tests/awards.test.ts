@@ -45,6 +45,11 @@ describe("computeAwards", () => {
     expect(awards.total).toMatchObject({ value: "17" });
   });
 
+  it("ignores bars a player didn't play", () => {
+    const res = Object.fromEntries(computeAwards({ ...snap, scores: [...snap.scores.slice(1), score("anna", "b1", 0)] }).map((a) => [a.key, a]));
+    expect(res["best-hole"]).toMatchObject({ value: "2 sips", names: ["ben"] });
+  });
+
   it("returns nothing for an event without results", () => {
     expect(computeAwards({ bars: [], players: [], scores: [], penaltyLog: [] })).toEqual([]);
   });

@@ -25,17 +25,17 @@ Mobile-first PWA für einen Pubgolf-Abend. Genau ein Admin pro Event verwaltet a
 
 ## Scoring
 
-- Pro Bar und Spieler: Schläge (Schlucke), 1–20.
+- Pro Bar und Spieler: Schläge (Schlucke), 1–20. `0` bedeutet „spielt hier nicht“ (A27).
 - Strafen/Boni: Einträge in `penalty_log` mit `strokes` (positiv = Strafe, negativ = Bonus), Ziel ist genau ein Spieler **oder** ein Team, mit Notiz und Zeitstempel. Der Wert wird beim Vergeben kopiert, damit spätere Katalogänderungen alte Einträge nicht verändern.
 - Spieler-Gesamt = Σ Schlucke + Σ Strafen − Σ Boni.
-- Kein Par mehr (A20): Rangfolge nur nach Gesamt-Schlucken, dann Name. Wenigste Schlucke gewinnen.
+- Team-Score = Durchschnitt pro Spieler (A26), nur über vollständige Bars. Wenigste Schlucke gewinnen. Kein Par (A20).
 
 ## Annahmen (A)
 
 - **A1 Push & Branches:** GitHub CLI ist nicht installiert; der Nutzer pusht selbst (GitHub Desktop). Claude committet nach jeder Phase direkt auf `main`, Feature-Branches/PRs entfallen.
 - **A2 Event-Erstellung:** Jeder mit der URL kann ein Event anlegen (betrifft nur das neue Event). Optional schränkt `EVENT_CREATION_CODE` das ein.
 - **A3 Beitritt (alt, ersetzt durch A15):** „Teilnehmer geben Namen ein“ widerspricht formal „können keinerlei Daten ändern“. Lösung: Ein eng begrenzter Endpunkt `POST /api/events/:id/join` darf ausschließlich einen neuen Spieler (Name + Emoji) anlegen – nur solange das Event nicht beendet ist und der Admin Self-Join erlaubt (Standard: an). Gibt es den Namen schon, wird kein Datensatz geschrieben, sondern dieser Spieler lokal als „Ich“ gemerkt. Scores, Teams, Strafen usw. bleiben ausschließlich Admin-Sache. Der Admin kann Spieler umbenennen/löschen und Self-Join abschalten.
-- **A4 Teams:** Team-Score = Summe aller Schlucke der Mitglieder + Strafen; Rangfolge nach dieser Summe. Während der Admin eine Bar einträgt, kann ein Team kurz „vorne“ liegen, weil seine Einträge noch fehlen. Bei ungleicher Teamgröße warnt der Admin-Bereich.
+- **A4 Teams (ersetzt durch A26):** Früher Summe aller Schlucke der Mitglieder.
 - **A5 Modus:** Es wird ausschließlich im Team-Modus gespielt. Die Spalte `events.mode` bleibt aus Kompatibilität bestehen und ist immer `teams`.
 - **A6 Abschluss:** Ein beendetes Event ist schreibgeschützt (Archiv). Einzige erlaubte Admin-Aktion ist „Event wieder öffnen“, um Fehler zu korrigieren.
 - **A7 Offline-Queue:** Gepuffert werden die Feld-Aktionen des Admins (Score setzen, Strafe/Bonus vergeben/löschen, aktuelle Bar setzen). Score-Setzen ist idempotent, Strafen bekommen eine client-seitige UUID (Insert ist idempotent). Verwaltungsaktionen (Bars anlegen etc.) brauchen Verbindung.
@@ -56,6 +56,9 @@ Mobile-first PWA für einen Pubgolf-Abend. Genau ein Admin pro Event verwaltet a
 - **A20 Kein Par:** Par wurde komplett aus Oberfläche und Wertung entfernt (die DB-Spalte `bars.par` bleibt ungenutzt mit Standardwert). Statistiken: schnellstes Loch, meiste Strafen/Boni, härteste Bar (Ø Schlucke), Schlucke gesamt.
 - **A21 Ruhigeres Layout:** Leaderboard = eine Rangliste (Team antippen zeigt Spieler) + kompakter Verlauf-Chart; kleinere, leichtere Schrift app-weit.
 - **A18 Design:** Hell (weiß/hellgrau), Ink-Typografie, eine Signaturfarbe (Lime) für Aktionen, sechs Teamfarben in fester Reihenfolge (mit dem Dataviz-Validator auf Farbfehlsichtigkeit geprüft). Farbe steht nie allein: Teamnamen bzw. Initialen sind immer sichtbar.
+- **A26 Faire Teamwertung:** Pro Bar zählt der Durchschnitt der Schlucke derer, die dort gespielt haben; Strafen/Boni werden durch die Teamgröße geteilt. Eine Bar zählt erst, wenn jeder Spieler mit Team einen Eintrag hat (Schlucke oder „spielt nicht“). Unvollständige Bars werden im Leaderboard, beim Weitergehen und beim Beenden mit den fehlenden Namen angezeigt. Setzt ein ganzes Team eine Bar aus, bekommt es dort den Durchschnitt aller. Anzeige auf max. 2 Nachkommastellen.
+- **A27 Nicht dabei:** Admin tippt in „Enter“ auf den Namen → „Skip this bar“ oder „Out for the night“ (füllt nur leere Bars ab hier). Gespeichert als Score `0`.
+- **A28 Zugang:** iPhones trennen Safari und die installierte App; darum zeigt die Charakterwahl in Safari zuerst den Installationshinweis samt Code. Auf der Startseite lässt sich der Admin-Link einfügen („I’m the admin“). „Just watching“ öffnet das Event ohne Charakter (nur lokal gespeichert).
 - **A11 Rate-Limiting:** Keins. Admin-Tokens haben 256 Bit Entropie, Brute-Force ist ausgeschlossen. Self-Join ist begrenzt (Namenslänge, max. 100 Spieler pro Event).
 
 ## Phasen

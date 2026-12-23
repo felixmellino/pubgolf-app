@@ -3,8 +3,10 @@
 import { motion } from "motion/react";
 import { useState } from "react";
 import type { PlayerRow } from "@/lib/types";
+import { useIsClient } from "@/lib/use-is-client";
 import { useEvent, useSnapshot } from "./event-provider";
-import { FlagIcon } from "./icons";
+import { FlagIcon, ShareIcon } from "./icons";
+import { isIos, isStandalone } from "./install-hint";
 import { Avatar, Button, Sheet, cx } from "./ui";
 
 /**
@@ -13,7 +15,9 @@ import { Avatar, Button, Sheet, cx } from "./ui";
  */
 export function CharacterPicker() {
   const { players, teams, event } = useSnapshot();
-  const { claim } = useEvent();
+  const { claim, setWatching } = useEvent();
+  // iPhones keep Safari and the installed app separate: a pick made in Safari would be lost there.
+  const installFirst = useIsClient() && isIos() && !isStandalone();
   const [confirm, setConfirm] = useState<PlayerRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +34,21 @@ export function CharacterPicker() {
         <h1 className="font-display text-[28px] font-semibold leading-tight tracking-tight">Who are you?</h1>
         <p className="mt-2 text-[15px] text-muted">Pick yourself once – it’s locked to this phone.</p>
       </div>
+
+      {installFirst && (
+        <div className="mb-6 rounded-2xl bg-accent-soft px-4 py-3.5 text-sm">
+          <p className="font-semibold">On iPhone? Install the app first</p>
+          <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-muted">
+            <li>
+              Tap <ShareIcon size={14} className="inline align-[-2px]" /> Share → “Add to Home Screen”
+            </li>
+            <li>
+              Open Pubgolf from there and enter <span className="tabular font-semibold text-text">{event.join_code}</span>
+            </li>
+            <li>Then pick yourself – a pick made here doesn’t carry over</li>
+          </ol>
+        </div>
+      )}
 
       <ul className="grid grid-cols-3 gap-3">
         {sorted.map((p, i) => {
@@ -57,7 +76,10 @@ export function CharacterPicker() {
           );
         })}
       </ul>
-      <p className="mt-6 text-center text-xs text-muted">Character taken by mistake? The admin can reset it.</p>
+      <Button variant="ghost" block className="mt-6" onClick={() => setWatching(true)}>
+        Just watching
+      </Button>
+      <p className="mt-3 text-center text-xs text-muted">Character taken by mistake? The admin can reset it.</p>
 
       <Sheet open={!!confirm} onClose={() => !busy && setConfirm(null)} title={confirm ? `Are you ${confirm.name}?` : ""}>
         {confirm && (

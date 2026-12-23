@@ -3,16 +3,18 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { getAdminSessions, getLastEvent, type AdminSession } from "@/lib/storage";
+import { getAdminSessions, getLastEvent, tokenFromInput, type AdminSession } from "@/lib/storage";
 import { useIsClient } from "@/lib/use-is-client";
 import { ChevronRightIcon, FlagIcon, ShieldIcon } from "../icons";
 import { InstallHint } from "../install-hint";
-import { Button, Card } from "../ui";
+import { Button, Card, Field } from "../ui";
 
 export function HomeView() {
   const router = useRouter();
   const params = useSearchParams();
   const [code, setCode] = useState("");
+  const [adminInput, setAdminInput] = useState("");
+  const adminToken = tokenFromInput(adminInput);
   const isClient = useIsClient();
   const sessions = useMemo<AdminSession[]>(() => (isClient ? Object.values(getAdminSessions()) : []), [isClient]);
   const lastEvent = useMemo(() => (isClient ? getLastEvent() : null), [isClient]);
@@ -91,6 +93,29 @@ export function HomeView() {
         <Link href="/new" className="flex min-h-12 items-center justify-center rounded-full text-[15px] font-semibold text-muted active:text-text">
           Create new event
         </Link>
+        <details className="rounded-2xl bg-surface px-4 shadow-[var(--shadow-card)]">
+          <summary className="flex min-h-12 cursor-pointer items-center justify-center text-[15px] font-semibold text-muted">I’m the admin</summary>
+          <form
+            className="space-y-3 pb-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (adminToken) router.push(`/admin?token=${encodeURIComponent(adminToken)}`);
+            }}
+          >
+            <Field
+              label="Paste your admin link"
+              value={adminInput}
+              onChange={(e) => setAdminInput(e.target.value)}
+              autoCapitalize="none"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <Button type="submit" variant="dark" block disabled={!adminToken}>
+              Open as admin
+            </Button>
+          </form>
+        </details>
       </div>
     </main>
   );

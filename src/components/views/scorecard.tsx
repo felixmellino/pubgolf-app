@@ -1,5 +1,6 @@
 "use client";
 
+import { formatScore } from "@/lib/standings";
 import { teamHex } from "@/lib/teams";
 import type { PlayerRow, TeamRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
@@ -71,7 +72,7 @@ export function ScorecardView() {
                     </span>
                   </th>
                   <td colSpan={bars.length} className="bg-[#f7f8f5]" />
-                  <td className="tabular bg-[#f7f8f5] py-1.5 pl-1 pr-4 text-right text-xs font-semibold">{team ? byTeam.get(team.id)?.total : ""}</td>
+                  <td className="tabular bg-[#f7f8f5] py-1.5 pl-1 pr-4 text-right text-xs font-semibold">{team ? formatScore(byTeam.get(team.id)?.total ?? 0) : ""}</td>
                 </tr>
                 {sort(members).map((p) => {
                   const s = byPlayer.get(p.id);
@@ -87,8 +88,8 @@ export function ScorecardView() {
                       {bars.map((b) => {
                         const v = cell(b.id, p.id);
                         return (
-                          <td key={b.id} className={cx("tabular px-0.5 py-2 text-center", v === undefined ? "text-faint" : "text-text")}>
-                            {v ?? "·"}
+                          <td key={b.id} className={cx("tabular px-0.5 py-2 text-center", !v ? "text-faint" : "text-text")}>
+                            {v === 0 ? "–" : (v ?? "·")}
                           </td>
                         );
                       })}
@@ -111,7 +112,7 @@ export function ScorecardView() {
           </li>
         ))}
       </ol>
-      <p className="mt-2 text-xs text-muted">Total includes penalties (shown in red).</p>
+      <p className="mt-2 text-xs text-muted">Player totals include penalties (red). Team score = average per player, counting only bars with all scores in. – means not playing.</p>
     </div>
   );
 }

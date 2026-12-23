@@ -161,6 +161,14 @@ describe("schema guarantees", () => {
     expect(res.rows).toEqual([]);
   });
 
+  it("accepts 0 as \"not playing\" but nothing outside 0–20", async () => {
+    const set = (n: number) => asRole("service_role", () => db.exec(`update scores set strokes = ${n} where player_id = '${ids.player}'`));
+    await set(0);
+    await expect(set(-1)).rejects.toThrow();
+    await expect(set(21)).rejects.toThrow();
+    await set(4);
+  });
+
   it("client roles hold no write privilege on any public table", async () => {
     const res = await db.query<{ grantee: string; table_name: string; privilege_type: string }>(`
       select grantee, table_name, privilege_type from information_schema.role_table_grants
