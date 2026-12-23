@@ -271,7 +271,7 @@ export function BarsSection() {
                     {addingKey === `${place.id}:next` ? "Adding…" : "Add as next"}
                   </Button>
                   <Button variant="ghost" className="min-h-10 px-2 text-xs" disabled={addingKey !== null} onClick={() => void addNearbyBar(place, "end")}>
-                    {addingKey === `${place.id}:end` ? "Adding…" : "Add to route end"}
+                    {addingKey === `${place.id}:end` ? "Adding…" : "Add to end"}
                   </Button>
                 </div>
               </div>
@@ -301,7 +301,7 @@ export function BarsSection() {
                 <IconButton
                   label={current ? "Current bar" : "Set as current bar"}
                   onClick={() => submit({ action: "setCurrentBar", barId: bar.id })}
-                  className={current ? "bg-accent text-accent-ink" : undefined}
+                  className={current ? "bg-accent text-accent-ink!" : undefined}
                   aria-pressed={current}
                 >
                   <PinIcon size={20} />

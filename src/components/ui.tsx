@@ -173,7 +173,7 @@ export function Segmented<T extends string>({
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cx(
-            "relative min-h-10 flex-1 rounded-full px-3 text-sm font-semibold transition-colors",
+            "relative min-h-12 flex-auto rounded-full px-1.5 text-[13px] font-semibold transition-colors",
             value === o.value ? "text-text" : "text-muted",
           )}
         >

@@ -7,6 +7,7 @@ import { NOT_PLAYING, missingByBar } from "@/lib/standings";
 import { teamHex } from "@/lib/teams";
 import type { BarRow, PlayerRow, TeamRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
+import { FinishEventSheet } from "../finish-event-sheet";
 import { ChevronRightIcon, CloseIcon, PlusIcon } from "../icons";
 import { Avatar, Button, Card, Empty, Field, IconButton, PageTitle, Sheet, Stepper, cx, useToast } from "../ui";
 
@@ -179,7 +180,7 @@ function SyncLine() {
   const { queue, live } = useEvent();
   const n = queue.pending.length;
   return (
-    <p className={cx("mb-4 flex items-center gap-2 text-xs font-semibold", n ? "text-text" : "text-muted")} aria-live="polite">
+    <p className={cx("mb-1 flex items-center gap-2 text-xs font-semibold", n ? "text-text" : "text-muted")} aria-live="polite">
       <span className={cx("size-2 rounded-full", n ? "animate-pulse bg-accent ring-2 ring-text/20" : "bg-[#1baf7a]")} />
       {n === 0
         ? "All entries synced"
@@ -197,12 +198,20 @@ function ScoreInput() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [target, setTarget] = useState<Target | null>(null);
   const [confirmNext, setConfirmNext] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
 
   const bar = bars.find((b) => b.id === selectedId) ?? bars.find((b) => b.id === event.current_bar_id) ?? bars[0] ?? null;
   const chipsRef = useRef<HTMLDivElement>(null);
+  const positioned = useRef(false);
   const barId = bar?.id;
   useEffect(() => {
-    chipsRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    const row = chipsRef.current;
+    const chip = row?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!row || !chip) return;
+    const left = row.scrollLeft + chip.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - chip.offsetWidth) / 2;
+    // Jump on open (a smooth scroll gets cancelled while the page settles), glide afterwards.
+    row.scrollTo({ left, behavior: positioned.current ? "smooth" : "instant" });
+    positioned.current = true;
   }, [barId]);
 
   if (!bar) {
@@ -269,6 +278,7 @@ function ScoreInput() {
       </Card>
 
       <SyncLine />
+      <p className="mb-4 text-xs text-muted">Tap a name for penalties or if someone isn’t playing.</p>
 
       {groups.map(({ team, members }) => (
         <section key={team?.id ?? "none"} className="mb-5">
@@ -324,8 +334,6 @@ function ScoreInput() {
         </section>
       ))}
 
-      <p className="mb-4 text-xs text-muted">Tap a name for penalties or if someone isn’t playing.</p>
-
       {next && (
         <Button
           variant="primary"
@@ -335,6 +343,13 @@ function ScoreInput() {
           On to hole {idx + 2}: {next.name} <ChevronRightIcon size={18} />
         </Button>
       )}
+
+      {!next && (
+        <Button variant="primary" block onClick={() => setConfirmEnd(true)}>
+          Finish event <ChevronRightIcon size={18} />
+        </Button>
+      )}
+      <FinishEventSheet open={confirmEnd} onClose={() => setConfirmEnd(false)} />
 
       <Sheet open={confirmNext} onClose={() => setConfirmNext(false)} title="Scores missing">
         <p className="text-sm leading-relaxed text-muted">

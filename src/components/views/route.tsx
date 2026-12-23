@@ -1,12 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useState } from "react";
 import { hasCoords, mapsHref } from "@/lib/format";
 import { useSnapshot } from "../event-provider";
-import { CheckIcon, PinIcon } from "../icons";
+import { CheckIcon, ChevronDownIcon, PinIcon } from "../icons";
 import { Empty, PageTitle, cx } from "../ui";
 
-// Leaflet needs the browser (window), so the map is loaded client-side only.
+// MapLibre needs the browser (window), so the map is loaded client-side only.
 const RouteMap = dynamic(() => import("../route-map"), {
   ssr: false,
   loading: () => <div className="h-[260px] animate-pulse rounded-[var(--radius-card)] bg-surface-2" />,
@@ -15,6 +16,10 @@ const RouteMap = dynamic(() => import("../route-map"), {
 export function RouteView() {
   const { bars, event } = useSnapshot();
   const currentIdx = bars.findIndex((b) => b.id === event.current_bar_id);
+
+  // Mid-event, bars already left behind are tucked away so the current one comes first.
+  const [showDone, setShowDone] = useState(false);
+  const doneCount = event.status === "finished" ? 0 : Math.max(0, currentIdx);
 
   return (
     <div>
@@ -27,8 +32,24 @@ export function RouteView() {
       {bars.length === 0 ? (
         <Empty>The route is still being planned.</Empty>
       ) : (
+        <>
+        {doneCount > 0 && (
+          <button
+            type="button"
+            aria-expanded={showDone}
+            onClick={() => setShowDone((s) => !s)}
+            className="mb-3 flex min-h-12 w-full items-center gap-2 px-1 text-left text-sm font-medium text-muted active:text-text"
+          >
+            <CheckIcon size={16} />
+            <span className="flex-1">
+              {showDone ? "Hide" : "Show"} {doneCount} finished {doneCount === 1 ? "bar" : "bars"}
+            </span>
+            <ChevronDownIcon size={16} className={cx("transition-transform", showDone && "rotate-180")} />
+          </button>
+        )}
         <ol className="relative">
           {bars.map((bar, i) => {
+            if (i < doneCount && !showDone) return null;
             const state = event.status === "finished" || (currentIdx >= 0 && i < currentIdx) ? "done" : i === currentIdx ? "current" : i === currentIdx + 1 ? "next" : "todo";
             const href = mapsHref(bar);
             return (
@@ -83,6 +104,7 @@ export function RouteView() {
             );
           })}
         </ol>
+        </>
       )}
     </div>
   );

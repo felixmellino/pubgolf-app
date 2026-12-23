@@ -30,8 +30,7 @@ export function AdminView() {
 
   return (
     <div>
-      <div className="-mx-5 mb-6 overflow-x-auto px-5 no-scrollbar">
-        <div className="min-w-[420px]">
+      <div className="-mx-2 mb-6">
           <Segmented
             label="Admin section"
             value={tab}
@@ -44,7 +43,6 @@ export function AdminView() {
               { value: "log", label: "Log" },
             ]}
           />
-        </div>
       </div>
       {tab === "event" && <EventSection />}
       {tab === "players" && <PlayersSection />}

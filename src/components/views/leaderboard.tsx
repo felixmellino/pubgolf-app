@@ -8,6 +8,7 @@ import { teamHex } from "@/lib/teams";
 import type { EventSnapshot } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
 import { ChevronDownIcon, ChevronRightIcon } from "../icons";
+import { HowItWorks } from "../how-it-works";
 import { OpenBarsNotice } from "../open-bars-notice";
 import { Avatar, Card, Empty, cx } from "../ui";
 import { Ceremony } from "./ceremony";
@@ -307,11 +308,14 @@ export function LeaderboardView() {
       ) : (
         <>
           <StandingsList teams={standings.teams} />
-          <p className="mt-2 px-1 text-xs text-muted">
+          <div className="flex items-center justify-between gap-3 px-1">
+          <p className="text-xs text-muted">
             {counted === 0
               ? "Ranking starts once a bar has everyone’s score."
-              : `${counted} of ${snap.bars.length} bars counted. A bar counts once everyone’s score is in.`}
+              : `${counted} of ${snap.bars.length} bars counted`}
           </p>
+          <HowItWorks />
+          </div>
           <OpenBarsNotice bars={gaps} className="mt-3" />
         </>
       )}

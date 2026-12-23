@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { PlayerRow } from "@/lib/types";
 import { useIsClient } from "@/lib/use-is-client";
 import { useEvent, useSnapshot } from "./event-provider";
+import { HowItWorks } from "./how-it-works";
 import { FlagIcon, ShareIcon } from "./icons";
 import { isIos, isStandalone } from "./install-hint";
 import { Avatar, Button, Sheet, cx } from "./ui";
@@ -79,6 +80,9 @@ export function CharacterPicker() {
       <Button variant="ghost" block className="mt-6" onClick={() => setWatching(true)}>
         Just watching
       </Button>
+      <div className="text-center">
+        <HowItWorks className="min-h-12 px-4 text-sm font-semibold text-brand" />
+      </div>
       <p className="mt-3 text-center text-xs text-muted">Character taken by mistake? The admin can reset it.</p>
 
       <Sheet open={!!confirm} onClose={() => !busy && setConfirm(null)} title={confirm ? `Are you ${confirm.name}?` : ""}>
