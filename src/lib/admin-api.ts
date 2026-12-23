@@ -64,6 +64,10 @@ export function searchPlaces(eventId: string, token: string, q: string, near: { 
   return postJson<{ results: import("./places").PlaceResult[] }>(`/api/events/${eventId}/places`, { q, near }, token);
 }
 
+export function searchNearbyBars(eventId: string, token: string, lat: number, lng: number, timeZone: string) {
+  return postJson<{ results: import("./places").NearbyBarResult[] }>(`/api/events/${eventId}/nearby-bars`, { lat, lng, timeZone }, token);
+}
+
 export function resolveAdminToken(token: string) {
   return postJson<{ eventId: string; joinCode: string; name: string }>("/api/admin/session", { token });
 }

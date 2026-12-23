@@ -97,6 +97,7 @@ export const adminActionSchema = z.discriminatedUnion("action", [
       note: barBase.shape.note.default(""),
       lat: barBase.shape.lat.default(null),
       lng: barBase.shape.lng.default(null),
+      placement: z.enum(["next", "end"]).default("end"),
     })
     .refine((b) => (b.lat === null) === (b.lng === null), "Set both coordinates or none"),
   barBase.partial().extend({ action: z.literal("updateBar"), barId: id }),
@@ -401,17 +402,30 @@ export async function executeAdminAction(db: Db, eventId: string, a: AdminAction
     }
 
     case "createBar": {
-      const { data: last } = await db
+      const { data: bars, error: barsError } = await db
         .from("bars")
-        .select("position")
+        .select("id, position")
         .eq("event_id", eventId)
-        .order("position", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .order("position");
+      assertDb(barsError);
+      const existing = (bars ?? []) as Pick<BarRow, "id" | "position">[];
+      let position = (existing.at(-1)?.position ?? 0) + 1;
+
+      if (a.placement === "next") {
+        const currentIndex = existing.findIndex((bar) => bar.id === event.current_bar_id);
+        position = currentIndex >= 0 ? existing[currentIndex].position + 1 : 1;
+        // Shift from the end so inserting before the current route tail preserves order.
+        for (const bar of [...existing].reverse()) {
+          if (bar.position < position) continue;
+          const { error } = await db.from("bars").update({ position: bar.position + 1 }).eq("id", bar.id).eq("event_id", eventId);
+          assertDb(error);
+        }
+      }
+
       const fields = pick(a, ["name", "address", "maps_url", "par", "drink", "note", "lat", "lng"]);
       const { data, error } = await db
         .from("bars")
-        .insert({ ...fields, event_id: eventId, position: ((last?.position as number | undefined) ?? 0) + 1 })
+        .insert({ ...fields, event_id: eventId, position })
         .select()
         .single();
       assertDb(error);
