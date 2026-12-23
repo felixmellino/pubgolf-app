@@ -61,6 +61,7 @@ describe("computeStandings", () => {
       penaltyLog: [],
     });
     expect(teams.map((t) => [t.team.id, t.total, t.rank])).toEqual([["big", 2.33, 1], ["small", 3, 2]]);
+    expect(teams.map((t) => t.sips)).toEqual([7, 6]);
   });
 
   it("shares player and team penalties across the team", () => {
@@ -72,6 +73,7 @@ describe("computeStandings", () => {
       penaltyLog: [pen(1, { player_id: "a" }), pen(1, { team_id: "t1" }), pen(1, { team_id: "t2" })],
     });
     expect(teams.map((t) => [t.team.id, t.total])).toEqual([["t2", 3.5], ["t1", 4]]);
+    expect(teams.map((t) => t.sips)).toEqual([7, 8]);
   });
 
   describe("incomplete bars", () => {
@@ -87,6 +89,7 @@ describe("computeStandings", () => {
       const res = computeStandings(snap);
       expect(res.countedBars).toEqual(["b1"]);
       expect(res.teams.map((t) => [t.team.id, t.total, t.rank])).toEqual([["t1", 4, 1], ["t2", 5, 2]]);
+      expect(res.teams.map((t) => t.sips)).toEqual([4, 5]);
       expect(res.teams[0].cumulative).toEqual([4, 4]);
     });
 

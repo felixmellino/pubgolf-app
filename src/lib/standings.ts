@@ -24,6 +24,8 @@ export interface TeamStanding {
   members: PlayerStanding[];
   /** Average sips per player over the counted bars, plus penalties per member (SPEC A4). Rounded to 2 decimals. */
   total: number;
+  /** All sips of the team over the same counted bars, plus its penalties. Shown, but not used for the rank. */
+  sips: number;
   /** Sum of penalties/bonuses given to the whole team (not yet divided by its size). */
   teamAdjustment: number;
   /** Running total after each bar in route order (bars that don't count yet add no sips). */
@@ -177,12 +179,15 @@ export function computeStandings(
     // Penalties without a bar, or at a bar that doesn't count yet, show up at the last counted bar.
     const extra = loose.reduce((sum, n) => sum + n, 0);
     if (lastCounted >= 0) perBar[lastCounted] += extra;
+    const drunk = [...counted].flatMap((barId) => playedAt(barId, roster)).reduce((sum, n) => sum + n, 0);
+    const adjustment = teamAdjustments.get(team.id) ?? 0;
     let running = 0;
     const cumulative = perBar.map((n) => round2((running += n)));
     return {
       team,
       members,
-      teamAdjustment: teamAdjustments.get(team.id) ?? 0,
+      sips: drunk + members.reduce((sum, m) => sum + m.penalties - m.bonuses, 0) + adjustment,
+      teamAdjustment: adjustment,
       total: round2(running + (lastCounted >= 0 ? 0 : extra)),
       cumulative,
       rank: null,
