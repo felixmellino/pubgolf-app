@@ -5,8 +5,7 @@ import { useState } from "react";
 import type { PlayerRow } from "@/lib/types";
 import { useIsClient } from "@/lib/use-is-client";
 import { useEvent, useSnapshot } from "./event-provider";
-import { HowItWorks } from "./how-it-works";
-import { FlagIcon, ShareIcon } from "./icons";
+import { ShareIcon } from "./icons";
 import { isIos, isStandalone } from "./install-hint";
 import { Avatar, Button, Sheet, cx } from "./ui";
 
@@ -26,32 +25,20 @@ export function CharacterPicker() {
   const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, "en"));
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-lg px-5 pb-12 pt-[max(3rem,env(safe-area-inset-top))]">
-      <div className="mb-8">
-        <span className="mb-5 inline-flex size-12 items-center justify-center rounded-full bg-accent text-accent-ink">
-          <FlagIcon size={24} />
-        </span>
-        <p className="text-[13px] font-medium text-muted">{event.name}</p>
-        <h1 className="font-display text-[28px] font-semibold leading-tight tracking-tight">Who are you?</h1>
-        <p className="mt-2 text-[15px] text-muted">Pick yourself once – it’s locked to this phone.</p>
-      </div>
+    <main className="mx-auto min-h-dvh w-full max-w-lg px-4 pb-12 pt-[max(3rem,env(safe-area-inset-top))]">
+      <h1 className="mb-6 text-[32px] font-bold leading-tight tracking-tight">Who are you?</h1>
 
       {installFirst && (
-        <div className="mb-6 rounded-2xl bg-accent-soft px-4 py-3.5 text-sm">
-          <p className="font-semibold">On iPhone? Install the app first</p>
-          <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-muted">
-            <li>
-              Tap <ShareIcon size={14} className="inline align-[-2px]" /> Share → “Add to Home Screen”
-            </li>
-            <li>
-              Open Pubgolf from there and enter <span className="tabular font-semibold text-text">{event.join_code}</span>
-            </li>
-            <li>Then pick yourself – a pick made here doesn’t carry over</li>
-          </ol>
+        <div className="mb-6 rounded-2xl bg-accent-soft px-4 py-3.5 text-[15px]">
+          <p className="font-semibold">Install the app first</p>
+          <p className="mt-0.5 text-muted">
+            <ShareIcon size={15} className="inline align-[-2px]" /> Share → Add to Home Screen. Open it and enter{" "}
+            <span className="tabular font-semibold text-text">{event.join_code}</span>.
+          </p>
         </div>
       )}
 
-      <ul className="grid grid-cols-3 gap-3">
+      <ul className="grid grid-cols-3 gap-2">
         {sorted.map((p, i) => {
           const team = p.team_id ? teamsById.get(p.team_id) : null;
           const taken = !!p.claimed_at;
@@ -65,13 +52,13 @@ export function CharacterPicker() {
                   setConfirm(p);
                 }}
                 className={cx(
-                  "flex w-full flex-col items-center gap-2 rounded-[var(--radius-card)] bg-surface px-2 pb-3 pt-4 shadow-[var(--shadow-card)] transition-transform active:scale-[0.97]",
-                  taken && "opacity-40 shadow-none",
+                  "flex w-full flex-col items-center gap-2 rounded-[var(--radius-card)] px-2 py-3 active:bg-surface-2 transition-transform active:scale-[0.97]",
+                  taken && "opacity-30",
                 )}
               >
-                <Avatar name={p.name} color={taken ? null : team?.color} size={52} />
-                <span className="w-full truncate text-center text-[14px] font-medium">{p.name}</span>
-                <span className="w-full truncate text-center text-[11px] text-muted">{taken ? "Taken" : (team?.name ?? " ")}</span>
+                <Avatar name={p.name} color={taken ? null : team?.color} size={64} />
+                <span className="w-full truncate text-center text-[15px] font-semibold">{p.name}</span>
+                {taken && <span className="sr-only">Taken</span>}
               </button>
             </motion.li>
           );
@@ -80,17 +67,13 @@ export function CharacterPicker() {
       <Button variant="ghost" block className="mt-6" onClick={() => setWatching(true)}>
         Just watching
       </Button>
-      <div className="text-center">
-        <HowItWorks className="min-h-12 px-4 text-sm font-semibold text-brand" />
-      </div>
-      <p className="mt-3 text-center text-xs text-muted">Character taken by mistake? The admin can reset it.</p>
 
       <Sheet open={!!confirm} onClose={() => !busy && setConfirm(null)} title={confirm ? `Are you ${confirm.name}?` : ""}>
         {confirm && (
           <div>
             <div className="mb-4 flex items-center gap-3">
               <Avatar name={confirm.name} color={confirm.team_id ? teamsById.get(confirm.team_id)?.color : null} size={48} />
-              <p className="text-sm text-muted">You can only pick once. After that, only the admin can change it.</p>
+              <p className="text-sm text-muted">Only the admin can change this later.</p>
             </div>
             {error && <p className="mb-3 text-sm text-danger">{error}</p>}
             <div className="grid grid-cols-2 gap-2">
@@ -108,7 +91,7 @@ export function CharacterPicker() {
                   else setConfirm(null);
                 }}
               >
-                {busy ? "Saving…" : `Yes, I’m ${confirm.name}`}
+                {busy ? "Saving…" : "Yes"}
               </Button>
             </div>
           </div>

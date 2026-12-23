@@ -6,8 +6,8 @@ import { hasCoords } from "@/lib/format";
 import type { NearbyBarResult, PlaceResult } from "@/lib/places";
 import type { BarRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
-import { ChevronDownIcon, ChevronUpIcon, EditIcon, PinIcon, PlusIcon } from "../icons";
-import { Button, Card, Empty, Field, IconButton, SectionTitle, Sheet, TextArea, cx } from "../ui";
+import { ChevronDownIcon, ChevronUpIcon, PinIcon, PlusIcon } from "../icons";
+import { Button, Empty, Field, IconButton, List, Sheet, TextArea, cx } from "../ui";
 
 const KIND_LABEL: Record<string, string> = { bar: "Bar", pub: "Pub", biergarten: "Beer garden", nightclub: "Club", restaurant: "Restaurant", cafe: "Café" };
 
@@ -48,7 +48,7 @@ function PlaceSearch({ onPick }: { onPick: (p: PlaceResult) => void }) {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search bar, e.g. Molly Malones Berlin"
+          placeholder="Search bar"
           enterKeyHint="search"
           className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-[16px] outline-none focus:border-text"
         />
@@ -57,7 +57,7 @@ function PlaceSearch({ onPick }: { onPick: (p: PlaceResult) => void }) {
         </Button>
       </form>
       {error && <p className="mt-2 text-xs text-danger">{error}</p>}
-      {results && results.length === 0 && <p className="mt-2 text-xs text-muted">Nothing found. Try adding the city, or enter the bar by hand.</p>}
+      {results && results.length === 0 && <p className="mt-2 text-xs text-muted">Nothing found. Try adding the city.</p>}
       {results && results.length > 0 && (
         <ul className="mt-2 max-h-60 divide-y divide-line overflow-y-auto rounded-xl bg-surface">
           {results.map((r) => (
@@ -82,7 +82,7 @@ function PlaceSearch({ onPick }: { onPick: (p: PlaceResult) => void }) {
           ))}
         </ul>
       )}
-      <p className="mt-2 text-[11px] text-faint">Search data © OpenStreetMap contributors</p>
+      {results && results.length > 0 && <p className="mt-2 text-[11px] text-muted">© OpenStreetMap contributors</p>}
     </div>
   );
 }
@@ -130,18 +130,21 @@ function BarSheet({ bar, onClose }: { bar: BarRow | "new"; onClose: () => void }
           </p>
         )}
         <Field label="Name" value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={60} autoFocus={!editing} />
-        <Field label="Drink" placeholder="e.g. Half pint of lager" value={form.drink} onChange={(e) => set("drink", e.target.value)} maxLength={60} />
+        <Field label="Drink" value={form.drink} onChange={(e) => set("drink", e.target.value)} maxLength={60} />
+        <details className="rounded-2xl bg-surface-2 px-4">
+          <summary className="flex min-h-12 cursor-pointer items-center text-[15px] font-semibold">Address, link, note</summary>
+          <div className="space-y-5 pb-4 pt-1">
         <Field label="Address" value={form.address} onChange={(e) => set("address", e.target.value)} maxLength={200} autoComplete="street-address" />
         <Field
-          label="Maps link (optional)"
+          label="Maps link"
           type="url"
           inputMode="url"
-          placeholder="https://maps.google.com/…"
           value={form.maps_url}
           onChange={(e) => set("maps_url", e.target.value)}
-          hint="Without a link, the address is searched automatically."
         />
-        <TextArea label="Note (optional)" value={form.note} onChange={(e) => set("note", e.target.value)} maxLength={300} className="[&_textarea]:min-h-20" />
+        <TextArea label="Note" value={form.note} onChange={(e) => set("note", e.target.value)} maxLength={300} className="[&_textarea]:min-h-20" />
+          </div>
+        </details>
         <Button
           variant="primary"
           block
@@ -157,7 +160,7 @@ function BarSheet({ bar, onClose }: { bar: BarRow | "new"; onClose: () => void }
         {editing &&
           (confirmDelete ? (
             <div className="rounded-xl border border-danger/30 p-4">
-              <p className="text-sm text-muted">Delete this bar including all its scores?</p>
+              <p className="text-sm text-muted">Its scores are deleted too.</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
                 <Button variant="danger" disabled={busy} onClick={() => run(() => runAdmin({ action: "deleteBar", barId: editing.id }))}>
@@ -238,65 +241,55 @@ export function BarsSection() {
 
   return (
     <div>
-      <SectionTitle
-        action={
-          <Button variant="ghost" className="-mr-3 min-h-10" onClick={() => setEdit("new")}>
-            <PlusIcon size={18} /> Bar
-          </Button>
-        }
-      >
-        Route · {bars.length} bars
-      </SectionTitle>
-      <div className="mb-4 space-y-3">
-        <Button variant="ghost" block onClick={() => void findOpenBars()} disabled={nearbyBusy}>
-          <PinIcon size={17} /> {nearbyBusy ? "Finding open bars…" : "Find open bars nearby"}
+      <div className="mb-4 grid grid-cols-2 gap-2">
+        <Button variant="primary" onClick={() => setEdit("new")}>
+          <PlusIcon size={18} /> Add bar
         </Button>
-        <p className="text-xs text-faint">Uses your device location. Only OpenStreetMap entries with hours marked open now are shown.</p>
+        <Button onClick={() => void findOpenBars()} disabled={nearbyBusy}>
+          <PinIcon size={18} /> {nearbyBusy ? "Searching…" : "Open nearby"}
+        </Button>
+      </div>
+      <div className="mb-4 space-y-3 empty:hidden">
         {nearbyError && <p className="text-sm text-danger">{nearbyError}</p>}
-        {nearbyBars && nearbyBars.length === 0 && <Empty>No nearby bars with hours marked open right now were found.</Empty>}
+        {nearbyBars && nearbyBars.length === 0 && <Empty>No open bars found nearby</Empty>}
         {nearbyBars && nearbyBars.length > 0 && (
-          <Card className="divide-y divide-line">
+          <List>
             {nearbyBars.map((place) => (
-              <div key={place.id} className="space-y-2 p-3">
+              <div key={place.id} className="space-y-2 px-4 py-3">
                 <div className="flex items-start gap-2">
                   <PinIcon size={16} className="mt-0.5 shrink-0 text-brand" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{place.name}</p>
-                    <p className="truncate text-xs text-muted">{place.address || "Address unavailable"}</p>
+                    {place.address && <p className="truncate text-xs text-muted">{place.address}</p>}
                   </div>
                   <span className="shrink-0 text-xs tabular text-muted">{place.distanceMeters < 1_000 ? `${place.distanceMeters} m` : `${(place.distanceMeters / 1_000).toFixed(1)} km`}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 pl-6">
-                  <Button variant="dark" className="min-h-10 px-2 text-xs" disabled={addingKey !== null} onClick={() => void addNearbyBar(place, "next")}>
-                    {addingKey === `${place.id}:next` ? "Adding…" : "Add as next"}
+                  <Button className="min-h-12 text-sm" disabled={addingKey !== null} onClick={() => void addNearbyBar(place, "next")}>
+                    {addingKey === `${place.id}:next` ? "Adding…" : "Next"}
                   </Button>
-                  <Button variant="ghost" className="min-h-10 px-2 text-xs" disabled={addingKey !== null} onClick={() => void addNearbyBar(place, "end")}>
-                    {addingKey === `${place.id}:end` ? "Adding…" : "Add to end"}
+                  <Button className="min-h-12 text-sm" disabled={addingKey !== null} onClick={() => void addNearbyBar(place, "end")}>
+                    {addingKey === `${place.id}:end` ? "Adding…" : "Last"}
                   </Button>
                 </div>
               </div>
             ))}
-          </Card>
+          </List>
         )}
-        <p className="text-[11px] text-faint">Nearby place data © OpenStreetMap contributors</p>
+        {nearbyBars && nearbyBars.length > 0 && <p className="text-[11px] text-muted">© OpenStreetMap contributors</p>}
       </div>
       {bars.length === 0 ? (
-        <Empty>Add the bars in route order.</Empty>
+        <Empty>No bars yet</Empty>
       ) : (
-        <Card className="divide-y divide-line">
+        <List>
           {bars.map((bar, i) => {
             const current = bar.id === event.current_bar_id;
             return (
               <div key={bar.id} className={cx("flex items-center gap-1 py-1 pl-4", current && "bg-accent-soft")}>
                 <span className={cx("tabular w-6 text-sm", current ? "font-bold text-text" : "text-faint")}>{i + 1}</span>
                 <button type="button" onClick={() => setEdit(bar)} className="min-h-12 min-w-0 flex-1 text-left">
-                  <span className="flex items-center gap-2">
-                    <span className="truncate">{bar.name}</span>
-                    <EditIcon size={14} className="shrink-0 text-faint" />
-                  </span>
-                  <span className="block truncate text-xs text-muted">
-                    {bar.drink || "No drink set"}
-                  </span>
+                  <span className="block truncate text-[17px] font-medium">{bar.name}</span>
+                  {bar.drink && <span className="block truncate text-sm text-muted">{bar.drink}</span>}
                 </button>
                 <IconButton
                   label={current ? "Current bar" : "Set as current bar"}
@@ -329,9 +322,8 @@ export function BarsSection() {
               </div>
             );
           })}
-        </Card>
+        </List>
       )}
-      <p className="mt-3 text-xs text-faint">The pin sets the current bar – everyone sees live where you are.</p>
       {edit !== null && <BarSheet bar={edit} onClose={() => setEdit(null)} />}
     </div>
   );

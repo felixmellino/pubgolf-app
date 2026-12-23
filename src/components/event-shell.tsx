@@ -1,103 +1,121 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { SECTION_TITLE, adminSection } from "@/lib/admin-sections";
 import { forgetEvent } from "@/lib/storage";
 import { CharacterPicker } from "./character-picker";
 import { useEvent } from "./event-provider";
-import { CloudOffIcon, FlagIcon, GridIcon, PlusIcon, RouteIcon, ShieldIcon, TrophyIcon, WarningIcon } from "./icons";
-import { Avatar, Button, cx } from "./ui";
-
-const STATUS_LABEL = { setup: "Getting ready", live: "Live", finished: "Finished" } as const;
+import { ChevronLeftIcon, CloudOffIcon, EditIcon, GearIcon, GridIcon, PlusIcon, RouteIcon, TrophyIcon, WarningIcon } from "./icons";
+import { Rules } from "./rules";
+import { Avatar, Button, Sheet, cx } from "./ui";
 
 function timeLabel(ms: number): string {
   return new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
+/** Silent while everything works; shows unsent entries or a lost connection. */
 function ConnectionBadge() {
-  const { live, syncedAt, snapshot, admin, queue } = useEvent();
-  const pending = queue.pending.length;
-  if (admin && pending > 0) {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-ink">
-        <span className="tabular">{pending}</span> pending
-      </span>
-    );
-  }
-  if (snapshot?.event.status === "finished") return null;
-  if (live === "offline") {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-muted">
-        <CloudOffIcon size={14} />
-        Offline{syncedAt ? ` · ${timeLabel(syncedAt)}` : ""}
-      </span>
-    );
-  }
+  const { live, syncedAt, admin, queue } = useEvent();
+  const pending = admin ? queue.pending.length : 0;
+  const offline = live === "offline" || (pending > 0 && queue.offline);
+  if (!offline && pending === 0) return null;
+  const label = [offline && "Offline", pending > 0 && `${pending} unsent`, offline && syncedAt && `last update ${timeLabel(syncedAt)}`].filter(Boolean).join(", ");
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-muted" title="Live connection">
-      <span className="relative flex size-2">
-        {live === "live" && <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#1baf7a] opacity-60" />}
-        <span className={cx("relative inline-flex size-2 rounded-full", live === "connecting" ? "bg-faint" : "bg-[#1baf7a]")} />
-      </span>
-      {live === "live" ? "Live" : live === "polling" ? "Online" : "Connecting…"}
+    <span
+      role="status"
+      aria-label={label}
+      title={label}
+      className="tabular inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-muted"
+    >
+      {offline ? <CloudOffIcon size={15} /> : <span className="size-2 animate-pulse rounded-full bg-accent" />}
+      {pending > 0 ? pending : syncedAt ? timeLabel(syncedAt) : null}
     </span>
   );
 }
 
-function MeBadge() {
-  const { snapshot, meId, watching, setWatching } = useEvent();
+/** Your avatar; opens what you rarely need: rules, picking a character, other events. */
+function MeButton() {
+  const { snapshot, meId, setWatching } = useEvent();
+  const [open, setOpen] = useState(false);
   if (!snapshot) return null;
   const me = snapshot.players.find((p) => p.id === meId);
-  if (!me) {
-    if (!watching) return null;
-    return (
+  const team = me && snapshot.teams.find((t) => t.id === me.team_id);
+  return (
+    <>
       <button
         type="button"
-        onClick={() => setWatching(false)}
-        aria-label="Just watching. Tap to pick your character"
-        title="Just watching – tap to pick your character"
-        className="-m-1.5 inline-flex size-12 shrink-0 items-center justify-center"
+        onClick={() => setOpen(true)}
+        aria-label={me ? `${me.name}: rules and more` : "Rules and more"}
+        className="inline-flex size-12 shrink-0 items-center justify-center"
       >
-        <span className="inline-flex size-[34px] items-center justify-center rounded-full border border-dashed border-line-strong text-sm font-semibold text-muted">?</span>
+        {me ? (
+          <Avatar name={me.name} color={team?.color} size={34} />
+        ) : (
+          <span className="inline-flex size-[34px] items-center justify-center rounded-full bg-surface-2 text-sm font-semibold text-muted">?</span>
+        )}
       </button>
-    );
-  }
-  const team = snapshot.teams.find((t) => t.id === me.team_id);
-  return (
-    <span title={`You are ${me.name}`} aria-label={`You are ${me.name}`}>
-      <Avatar name={me.name} color={team?.color} size={34} />
-    </span>
+      <Sheet open={open} onClose={() => setOpen(false)} title={snapshot.event.name}>
+        <Rules />
+        <div className="mt-6 space-y-2">
+          {!me && snapshot.players.length > 0 && (
+            <Button variant="primary" block onClick={() => setWatching(false)}>
+              Pick your character
+            </Button>
+          )}
+          <Link href="/?home=1" className="flex min-h-12 items-center justify-center rounded-2xl text-[15px] font-medium text-muted active:bg-surface-2">
+            Switch event
+          </Link>
+        </div>
+      </Sheet>
+    </>
   );
 }
 
+const iconLink = "inline-flex size-12 shrink-0 items-center justify-center rounded-full text-muted active:bg-surface-2 active:text-text";
+
 function Header() {
-  const { snapshot } = useEvent();
+  const { snapshot, admin, code } = useEvent();
+  const pathname = usePathname();
+  const params = useSearchParams();
   if (!snapshot) return null;
-  const { event, bars } = snapshot;
-  const current = bars.find((b) => b.id === event.current_bar_id);
-  const idx = current ? bars.indexOf(current) : -1;
+  const base = `/e/${code}`;
+  const page = pathname.split("/")[3] ?? "";
+  const section = page === "admin" ? adminSection(params.get("s")) : null;
+  const titles: Record<string, string> = {
+    "": snapshot.event.status === "finished" ? "Awards" : "Ranking",
+    scorecard: "Scorecard",
+    enter: "Enter scores",
+    route: "Route",
+    penalties: "Penalties",
+    admin: section ? SECTION_TITLE[section] : "Settings",
+  };
+  // Route and penalties are edited from their own page; "from" leads back there.
+  const editor = admin ? ({ route: "bars", penalties: "rules" } as Record<string, string>)[page] : undefined;
+  const from = params.get("from");
+
   return (
-    <header
-      className="sticky top-0 z-30 border-b border-line/70 bg-surface/90 backdrop-blur-md"
-      style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
-    >
-      <div className="mx-auto flex max-w-lg items-center gap-3 px-5 py-2.5">
-        <Link
-          href="/?home=1"
-          aria-label="Home"
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink"
-        >
-          <FlagIcon size={18} />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-[15px] font-semibold tracking-tight">{event.name}</p>
-          <p className="truncate text-xs font-medium text-muted">
-            {event.status === "live" && current ? `Hole ${idx + 1}/${bars.length} · ${current.name}` : STATUS_LABEL[event.status]}
-          </p>
-        </div>
+    <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
+      <div className="mx-auto flex h-14 max-w-lg items-center pl-4 pr-2">
+        {section && (
+          <Link href={from === "route" || from === "penalties" ? `${base}/${from}` : `${base}/admin`} aria-label="Back" className={cx(iconLink, "-ml-4")}>
+            <ChevronLeftIcon size={24} />
+          </Link>
+        )}
+        <h1 className="min-w-0 flex-1 truncate text-[24px] font-bold tracking-tight">{titles[page] ?? "Pubgolf"}</h1>
         <ConnectionBadge />
-        <MeBadge />
+        {editor && (
+          <Link href={`${base}/admin?s=${editor}&from=${page}`} aria-label={`Edit ${titles[page].toLowerCase()}`} className={iconLink}>
+            <EditIcon size={21} />
+          </Link>
+        )}
+        {admin && page !== "admin" && (
+          <Link href={`${base}/admin`} aria-label="Settings" className={iconLink}>
+            <GearIcon />
+          </Link>
+        )}
+        <MeButton />
       </div>
     </header>
   );
@@ -107,59 +125,49 @@ function BottomNav() {
   const { code, admin } = useEvent();
   const pathname = usePathname();
   const base = `/e/${code}`;
-  const items = [
-    { href: base, label: "Leaderboard", icon: TrophyIcon },
+  const tabs = [
+    { href: base, label: "Ranking", icon: TrophyIcon },
     { href: `${base}/scorecard`, label: "Scorecard", icon: GridIcon },
-    // Admin-only score entry sits in the middle as the main action.
-    ...(admin ? [{ href: `${base}/enter`, label: "Enter", icon: PlusIcon, primary: true }] : []),
     { href: `${base}/route`, label: "Route", icon: RouteIcon },
     { href: `${base}/penalties`, label: "Penalties", icon: WarningIcon },
-    ...(admin ? [{ href: `${base}/admin`, label: "Admin", icon: ShieldIcon }] : []),
   ];
+  const tab = ({ href, label, icon: Icon }: (typeof tabs)[number]) => {
+    const active = pathname === href;
+    return (
+      <li key={href} className="min-w-0 flex-1">
+        <Link
+          href={href}
+          aria-current={active ? "page" : undefined}
+          className={cx("flex h-15 flex-col items-center justify-center gap-1 text-[11px] font-semibold", active ? "text-brand" : "text-muted")}
+        >
+          <Icon size={24} strokeWidth={active ? 2.25 : 1.75} />
+          {label}
+        </Link>
+      </li>
+    );
+  };
+  const entering = pathname === `${base}/enter`;
   return (
     <nav
-      aria-label="Hauptnavigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-surface/95 backdrop-blur-md"
-      style={{ paddingBottom: "var(--safe-bottom)" }}
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface"
+      style={{ paddingBottom: "var(--tabbar-pad)" }}
     >
-      <ul className="mx-auto flex max-w-lg">
-        {items.map(({ href, label, icon: Icon, primary }) => {
-          const active = href === base ? pathname === base : pathname.startsWith(href);
-          if (primary) {
-            return (
-              <li key={href} className="flex w-16 shrink-0 justify-center">
-                <Link
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  aria-label={label}
-                  className={cx(
-                    "-mt-4 flex size-14 flex-col items-center justify-center rounded-full shadow-lg ring-4 ring-surface transition-transform active:scale-95",
-                    active ? "bg-text text-accent-bright" : "bg-accent text-accent-ink",
-                  )}
-                >
-                  <Icon size={26} />
-                </Link>
-              </li>
-            );
-          }
-          return (
-            <li key={href} className="min-w-0 flex-1">
-              <Link
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={cx(
-                  "flex min-h-16 flex-col items-center justify-center gap-1 whitespace-nowrap text-[10.5px] font-semibold tracking-tight transition-colors",
-                  active ? "text-text" : "text-faint active:text-muted",
-                )}
-              >
-                <span className={cx("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-accent-soft text-brand")}>
-                  <Icon size={21} />
-                </span>
-                {label}
-              </Link>
-            </li>
-          );
-        })}
+      <ul className="mx-auto flex max-w-lg px-1">
+        {tabs.slice(0, 2).map(tab)}
+        {admin && (
+          <li className="flex min-w-0 flex-1 items-center justify-center">
+            <Link
+              href={`${base}/enter`}
+              aria-label="Enter scores"
+              aria-current={entering ? "page" : undefined}
+              className={cx("flex size-12 items-center justify-center rounded-2xl text-accent-ink transition-transform active:scale-95", entering ? "bg-text" : "bg-accent")}
+            >
+              <PlusIcon size={26} strokeWidth={2.25} />
+            </Link>
+          </li>
+        )}
+        {tabs.slice(2).map(tab)}
       </ul>
     </nav>
   );
@@ -195,11 +203,9 @@ export function EventShell({ children }: { children: ReactNode }) {
     return (
       <CenterMessage title="Event not found">
         <ForgetStale code={code} />
-        <p className="text-muted">
-          There is no event with code <span className="tabular font-bold text-text">{code}</span>.
-        </p>
+        <p className="tabular font-semibold text-muted">{code}</p>
         <Link href="/?home=1" className="font-semibold text-brand">
-          Back to start
+          Enter another code
         </Link>
       </CenterMessage>
     );
@@ -230,7 +236,7 @@ export function EventShell({ children }: { children: ReactNode }) {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-lg flex-1 px-5 pt-6" style={{ paddingBottom: "calc(6rem + var(--safe-bottom))" }}>
+      <main className="mx-auto w-full max-w-lg flex-1 px-4 pt-2" style={{ paddingBottom: "calc(var(--tabbar) + 2rem)" }}>
         {children}
       </main>
       <BottomNav />

@@ -2,7 +2,7 @@
 // A white golf flag on the signature green; content stays inside
 // the central 60% so it survives maskable-icon cropping.
 
-const BG = "#1a7d52";
+const BG = "#0f6b48";
 const ACCENT = "#ffffff";
 
 export function IconArt({ size, rounded = false }: { size: number; rounded?: boolean }) {

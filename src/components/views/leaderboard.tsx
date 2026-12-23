@@ -7,87 +7,59 @@ import { formatScore, openBars, type Standings, type TeamStanding } from "@/lib/
 import { teamHex } from "@/lib/teams";
 import type { EventSnapshot } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
-import { ChevronDownIcon, ChevronRightIcon } from "../icons";
-import { HowItWorks } from "../how-it-works";
+import { ChevronDownIcon } from "../icons";
 import { OpenBarsNotice } from "../open-bars-notice";
-import { Avatar, Card, Empty, cx } from "../ui";
+import { Rules } from "../rules";
+import { Avatar, List, cx } from "../ui";
 import { Ceremony } from "./ceremony";
 
 const spring = { type: "spring", stiffness: 300, damping: 32 } as const;
 
 // ---------------------------------------------------------------------------
-// Now playing: one quiet line
+// Where we are: the one solid block of color
 // ---------------------------------------------------------------------------
 
 function NowPlaying() {
   const { bars, event } = useSnapshot();
   const { code } = useEvent();
   if (bars.length === 0) return null;
-  const idx = bars.findIndex((b) => b.id === event.current_bar_id);
-  const current = idx >= 0 ? bars[idx] : null;
-  const next = bars[idx + 1] ?? (idx < 0 ? bars[0] : null);
+  const idx = Math.max(0, bars.findIndex((b) => b.id === event.current_bar_id));
+  const bar = bars[idx];
   return (
-    <Link href={`/e/${code}/route`} className="mb-5 flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 shadow-[var(--shadow-card)]">
-      <span className="relative flex size-2.5 shrink-0">
-        {current && <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent" />}
-        <span className={cx("relative inline-flex size-2.5 rounded-full", current ? "bg-[#7cb518]" : "bg-faint")} />
+    <Link href={`/e/${code}/route`} className="mb-4 flex items-center gap-3 rounded-2xl bg-accent px-4 py-3.5 text-accent-ink active:brightness-95">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[17px] font-semibold">{bar.name}</span>
+        {bar.drink && <span className="block truncate text-sm text-white/80">{bar.drink}</span>}
       </span>
-      <p className="min-w-0 flex-1 truncate text-sm">
-        {current ? (
-          <>
-            <span className="text-muted">Now </span>
-            <span className="font-semibold">{current.name}</span>
-            {current.drink && <span className="text-muted"> · {current.drink}</span>}
-          </>
-        ) : (
-          <span className="text-muted">Not started yet{next ? ` · first stop ${next.name}` : ""}</span>
-        )}
-      </p>
-      <ChevronRightIcon size={16} className="shrink-0 text-faint" />
+      <span className="tabular text-[17px] font-semibold" aria-label={`Bar ${idx + 1} of ${bars.length}`}>
+        {idx + 1}/{bars.length}
+      </span>
     </Link>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Standings: one list, bars show sips, tap a team for its players
+// Standings: one list, tap a team for its players
 // ---------------------------------------------------------------------------
 
-function TeamRow({ t, max, leaderTotal }: { t: TeamStanding; max: number; leaderTotal: number | null }) {
-  const { meId } = useEvent();
+function TeamRow({ t }: { t: TeamStanding }) {
+  const { meId, code } = useEvent();
   const [open, setOpen] = useState(false);
-  const color = teamHex(t.team.color);
-  const leading = t.rank === 1;
-  const gap = leaderTotal !== null && t.rank !== null && !leading ? t.total - leaderTotal : null;
   const members = [...t.members].sort((a, b) => a.total - b.total || a.player.name.localeCompare(b.player.name, "en"));
 
   return (
-    <motion.li layout transition={spring}>
+    <motion.li layout="position" transition={spring}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="block w-full px-4 py-3.5 text-left active:bg-surface-2"
+        className="flex min-h-16 w-full items-center gap-3 px-4 text-left active:bg-surface-2"
       >
-        <div className="flex items-center gap-3">
-          <span className="tabular w-4 shrink-0 text-sm text-faint">{t.rank ?? "–"}</span>
-          <span className="size-2.5 shrink-0 rounded-full" style={{ background: color }} />
-          <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
-            {t.team.name}
-          </span>
-          {leading && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-ink">Leading</span>}
-          {gap !== null && gap > 0 && <span className="tabular text-xs text-muted">+{formatScore(Math.round(gap * 100) / 100)}</span>}
-          <span className="tabular min-w-9 text-right text-lg font-semibold">{formatScore(t.total)}</span>
-          <ChevronDownIcon size={16} className={cx("shrink-0 text-faint transition-transform", open && "rotate-180")} />
-        </div>
-        <div className="ml-[2.375rem] mr-[1.5rem] mt-2 h-1 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-          <motion.div
-            className="h-full rounded-full"
-            style={{ background: color }}
-            initial={{ width: 0 }}
-            animate={{ width: `${(t.total / max) * 100}%` }}
-            transition={{ type: "spring", stiffness: 120, damping: 22 }}
-          />
-        </div>
+        <span className="tabular w-4 shrink-0 text-[15px] text-muted">{t.rank ?? "–"}</span>
+        <span className="size-3 shrink-0 rounded-full" style={{ background: teamHex(t.team.color) }} />
+        <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{t.team.name}</span>
+        <span className={cx("tabular text-[24px] font-bold", t.rank === 1 && "text-brand")}>{formatScore(t.total)}</span>
+        <ChevronDownIcon size={16} className={cx("shrink-0 text-faint transition-transform", open && "rotate-180")} />
       </button>
       <AnimatePresence initial={false}>
         {open && (
@@ -97,18 +69,20 @@ function TeamRow({ t, max, leaderTotal }: { t: TeamStanding; max: number; leader
             exit={{ height: 0, opacity: 0 }}
             className="overflow-hidden"
           >
-            {members.length === 0 && <li className="px-4 pb-3 pl-[3.25rem] text-sm text-muted">No players yet.</li>}
             {members.map((m) => (
-              <li key={m.player.id} className="flex items-center gap-2.5 py-1.5 pl-[3.25rem] pr-[2.75rem] text-sm">
-                <Avatar name={m.player.name} color={t.team.color} size={22} />
-                <span className={cx("min-w-0 flex-1 truncate", m.player.id === meId && "font-semibold")}>{m.player.name}</span>
-                {m.penalties > 0 && <span className="tabular text-xs text-danger">+{m.penalties}</span>}
-                <span className="tabular w-6 text-right text-muted">{m.total}</span>
+              <li key={m.player.id}>
+                <Link href={`/e/${code}/scorecard`} className="flex min-h-12 items-center gap-3 pl-11 pr-11 text-[15px] active:bg-surface-2">
+                  <Avatar name={m.player.name} color={t.team.color} size={28} />
+                  <span className={cx("min-w-0 flex-1 truncate", m.player.id === meId && "font-semibold")}>{m.player.name}</span>
+                  {m.penalties > 0 && <span className="tabular text-xs font-semibold text-danger">+{m.penalties}</span>}
+                  <span className="tabular w-6 text-right">{m.total}</span>
+                </Link>
               </li>
             ))}
             {t.teamAdjustment !== 0 && (
-              <li className="py-1.5 pl-[3.25rem] pr-[2.75rem] text-xs text-muted">
-                Team penalties (shared) {t.teamAdjustment > 0 ? `+${t.teamAdjustment}` : t.teamAdjustment}
+              <li className="flex min-h-10 items-center pl-11 pr-11 text-[15px] text-muted">
+                <span className="flex-1">Team</span>
+                <span className="tabular">{t.teamAdjustment > 0 ? `+${t.teamAdjustment}` : t.teamAdjustment}</span>
               </li>
             )}
             <li className="h-2" aria-hidden="true" />
@@ -116,20 +90,6 @@ function TeamRow({ t, max, leaderTotal }: { t: TeamStanding; max: number; leader
         )}
       </AnimatePresence>
     </motion.li>
-  );
-}
-
-function StandingsList({ teams }: { teams: TeamStanding[] }) {
-  const max = Math.max(1, ...teams.map((t) => t.total));
-  const leader = teams.find((t) => t.rank === 1);
-  return (
-    <Card className="overflow-hidden">
-      <ul className="divide-y divide-line">
-        {teams.map((t) => (
-          <TeamRow key={t.team.id} t={t} max={max} leaderTotal={leader?.total ?? null} />
-        ))}
-      </ul>
-    </Card>
   );
 }
 
@@ -194,12 +154,11 @@ function ProgressChart({ series, holes, barNames }: { series: Series[]; holes: n
     }, []);
 
   return (
-    <Card className="p-4">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold">Progress</p>
-        <div className="flex flex-wrap justify-end gap-x-3 gap-y-1" aria-label="Legend">
+    <div>
+      <div className="mb-2">
+        <div className="flex flex-wrap gap-x-3 gap-y-1" aria-label="Legend">
           {series.map((s) => (
-            <span key={s.teamId} className="inline-flex items-center gap-1 text-[11px] text-muted">
+            <span key={s.teamId} className="inline-flex items-center gap-1 text-xs text-muted">
               <span className="inline-block h-[2px] w-3 rounded-full" style={{ background: s.color }} />
               {s.name}
             </span>
@@ -272,7 +231,7 @@ function ProgressChart({ series, holes, barNames }: { series: Series[]; holes: n
           </div>
         )}
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -290,37 +249,37 @@ export function LeaderboardView() {
   return (
     <div>
       <NowPlaying />
-      <div className="mb-3 flex items-baseline justify-between">
-        <h1 className="font-display text-[22px] font-semibold tracking-tight">Leaderboard</h1>
-        <span className="text-xs text-muted">avg sips per player · fewest wins</span>
-      </div>
       {teams.length === 0 ? (
-        <Empty>
-          No teams yet.{" "}
-          {admin ? (
-            <Link href={`/e/${code}/admin`} className="font-semibold text-brand">
-              Create teams
-            </Link>
-          ) : (
-            "The admin is putting the teams together."
-          )}
-        </Empty>
+        admin && (
+          <Link href={`/e/${code}/admin?s=players`} className="flex min-h-12 items-center justify-center rounded-2xl bg-accent-soft font-semibold text-brand">
+            Create teams
+          </Link>
+        )
       ) : (
         <>
-          <StandingsList teams={standings.teams} />
-          <div className="flex items-center justify-between gap-3 px-1">
-          <p className="text-xs text-muted">
-            {counted === 0
-              ? "Ranking starts once a bar has everyone’s score."
-              : `${counted} of ${snap.bars.length} bars counted`}
-          </p>
-          <HowItWorks />
-          </div>
-          <OpenBarsNotice bars={gaps} className="mt-3" />
+          <List>
+            <ul className="divide-y divide-line">
+              {standings.teams.map((t) => (
+                <TeamRow key={t.team.id} t={t} />
+              ))}
+            </ul>
+          </List>
+          {counted > 0 && (
+            <p className="mt-2 text-xs text-muted">
+              Ø sips per player · {counted} {counted === 1 ? "bar" : "bars"}
+            </p>
+          )}
+          {admin && <OpenBarsNotice bars={gaps} code={code} className="mt-4" />}
         </>
       )}
+      {/* Until the first bar counts there is nothing to rank: a good moment for the rules. */}
+      {counted === 0 && (
+        <div className="mt-8">
+          <Rules />
+        </div>
+      )}
       {progress.holes >= 2 && (
-        <div className="mt-4">
+        <div className="mt-8">
           <ProgressChart series={progress.series} holes={progress.holes} barNames={snap.bars.map((b) => b.name)} />
         </div>
       )}

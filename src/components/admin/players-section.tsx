@@ -5,8 +5,8 @@ import { squareJpeg } from "@/lib/image";
 import { TEAM_COLORS, TEAM_COLOR_LABEL, nextTeamColor, teamHex, type TeamColor } from "@/lib/teams";
 import type { PlayerRow, TeamRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
-import { CheckIcon, EditIcon, PlusIcon, ShuffleIcon } from "../icons";
-import { Avatar, Button, Card, Empty, Field, SectionTitle, Sheet, cx } from "../ui";
+import { CheckIcon, ChevronRightIcon, PlusIcon, ShuffleIcon } from "../icons";
+import { Avatar, Button, Field, IconButton, List, SectionTitle, Sheet, cx } from "../ui";
 
 // ---------------------------------------------------------------------------
 // Team sheet: name, color and members picked straight from the player list
@@ -52,11 +52,11 @@ function TeamSheet({ team, onClose }: { team: TeamRow | "new"; onClose: () => vo
   return (
     <Sheet open onClose={onClose} title={editing ? "Edit team" : "New team"}>
       <div className="space-y-6">
-        <Field label="Team name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="e.g. Birdie Boys" />
+        <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
 
         <div>
           <p className="mb-2 text-[13px] font-medium text-muted">Color</p>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Teamfarbe">
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Team color">
             {TEAM_COLORS.map((c) => {
               const takenBy = teams.find((t) => t.color === c && t.id !== editing?.id);
               return (
@@ -83,7 +83,7 @@ function TeamSheet({ team, onClose }: { team: TeamRow | "new"; onClose: () => vo
 
         <div>
           <p className="mb-2 text-[13px] font-medium text-muted">
-            Players · <span className="tabular">{members.size}</span> selected
+            Players
           </p>
           <div className="grid grid-cols-3 gap-2">
             {sorted.map((p) => {
@@ -97,13 +97,13 @@ function TeamSheet({ team, onClose }: { team: TeamRow | "new"; onClose: () => vo
                   aria-pressed={selected}
                   className={cx(
                     "flex min-h-[92px] flex-col items-center justify-center gap-1.5 rounded-2xl border-2 px-1 py-2 transition-colors",
-                    selected ? "border-text bg-surface" : "border-transparent bg-surface-2",
+                    selected ? "border-accent bg-accent-soft" : "border-transparent bg-surface-2",
                   )}
                 >
                   <Avatar name={p.name} color={selected ? color : (other?.color ?? null)} size={40} />
                   <span className="w-full truncate text-center text-[13px] font-semibold">{p.name}</span>
                   <span className="w-full truncate text-center text-[10px] font-medium text-muted">
-                    {selected && other ? `moves from ${other.name}` : other ? other.name : " "}
+                    {other ? other.name : " "}
                   </span>
                 </button>
               );
@@ -123,12 +123,12 @@ function TeamSheet({ team, onClose }: { team: TeamRow | "new"; onClose: () => vo
             )
           }
         >
-          {editing ? "Save" : "Create team"}
+          {editing ? "Save" : "Create"}
         </Button>
         {editing &&
           (confirmDelete ? (
             <div className="rounded-2xl bg-hot-soft p-4">
-              <p className="text-sm">Delete team? The players stay and will have no team.</p>
+              <p className="text-sm">The players stay, without a team.</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
                 <Button variant="danger" disabled={busy} onClick={() => run(() => runAdmin({ action: "deleteTeam", teamId: editing.id }))}>
@@ -242,21 +242,10 @@ function PlayerSheet({ player, onClose }: { player: PlayerRow | "new"; onClose: 
             </div>
           </div>
         )}
-        {editing && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3">
-            <p className="text-sm text-muted">
-              {editing.claimed_at ? "Picked on a phone. Reset if they picked wrong or switched phones." : "Not picked by anyone yet."}
-            </p>
-            {editing.claimed_at && (
-              <Button
-                className="min-h-10 shrink-0 px-4 text-sm"
-                disabled={busy}
-                onClick={() => run(() => runAdmin({ action: "releaseClaim", playerId: editing.id }))}
-              >
-                Reset
-              </Button>
-            )}
-          </div>
+        {editing?.claimed_at && (
+          <Button block disabled={busy} onClick={() => run(() => runAdmin({ action: "releaseClaim", playerId: editing.id }))}>
+            Unlink their phone
+          </Button>
         )}
         <Button
           variant="primary"
@@ -275,7 +264,7 @@ function PlayerSheet({ player, onClose }: { player: PlayerRow | "new"; onClose: 
         {editing &&
           (confirmDelete ? (
             <div className="rounded-2xl bg-hot-soft p-4">
-              <p className="text-sm">Delete this player including scores and penalties?</p>
+              <p className="text-sm">Scores and penalties are deleted too.</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
                 <Button variant="danger" disabled={busy} onClick={() => run(() => runAdmin({ action: "deletePlayer", playerId: editing.id }))}>
@@ -298,99 +287,88 @@ export function PlayersSection() {
   const { runAdmin } = useEvent();
   const [editTeam, setEditTeam] = useState<TeamRow | "new" | null>(null);
   const [editPlayer, setEditPlayer] = useState<PlayerRow | "new" | null>(null);
+  const [confirmShuffle, setConfirmShuffle] = useState(false);
   const [drawing, setDrawing] = useState(false);
   const teamsById = new Map(teams.map((t) => [t.id, t]));
-  const withoutTeam = players.filter((p) => !p.team_id || !teamsById.has(p.team_id));
 
   return (
     <div>
-      <SectionTitle
-        action={
-          <Button variant="dark" className="min-h-10 px-4 text-sm" onClick={() => setEditTeam("new")}>
-            <PlusIcon size={18} /> Team
-          </Button>
-        }
-      >
-        Teams
-      </SectionTitle>
-      {teams.length === 0 ? (
-        <Empty>Create teams and pick their players right away.</Empty>
-      ) : (
-        <div className="space-y-3">
-          {teams.map((t) => {
-            const members = players.filter((p) => p.team_id === t.id);
-            return (
-              <button key={t.id} type="button" onClick={() => setEditTeam(t)} className="block w-full text-left">
-                <Card className="flex items-center gap-3 overflow-hidden p-4 active:bg-surface-2">
-                  <span className="h-10 w-1.5 shrink-0 rounded-full" style={{ background: teamHex(t.color) }} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-[16px] font-semibold tracking-tight">{t.name}</p>
-                    <div className="mt-1.5 flex -space-x-2">
-                      {members.length === 0 ? (
-                        <span className="text-xs text-muted">No players yet</span>
-                      ) : (
-                        members.map((m) => <Avatar key={m.id} name={m.name} color={t.color} size={28} />)
-                      )}
-                    </div>
-                  </div>
-                  <span className="tabular text-sm font-bold text-muted">{members.length}</span>
-                  <EditIcon size={18} className="text-faint" />
-                </Card>
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {teams.length > 0 && players.length > 0 && (
-        <Button
-          block
-          className="mt-3"
-          disabled={drawing}
-          onClick={async () => {
-            setDrawing(true);
-            try {
-              await runAdmin({ action: "drawTeams" });
-            } finally {
-              setDrawing(false);
-            }
-          }}
-        >
-          <ShuffleIcon size={18} /> Shuffle everyone into teams
+      <div className="mb-4 grid grid-cols-2 gap-2">
+        <Button variant="primary" onClick={() => setEditTeam("new")}>
+          <PlusIcon size={18} /> Add team
         </Button>
+        <Button disabled={teams.length === 0 || players.length === 0} onClick={() => setConfirmShuffle(true)}>
+          <ShuffleIcon size={18} /> Shuffle
+        </Button>
+      </div>
+      {teams.length > 0 && (
+        <List>
+          {teams.map((t) => (
+            <button key={t.id} type="button" onClick={() => setEditTeam(t)} className="flex min-h-16 w-full items-center gap-3 px-4 text-left active:bg-surface-2">
+              <span className="size-3 shrink-0 rounded-full" style={{ background: teamHex(t.color) }} />
+              <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{t.name}</span>
+              <span className="flex -space-x-2">
+                {players
+                  .filter((p) => p.team_id === t.id)
+                  .map((m) => (
+                    <Avatar key={m.id} name={m.name} color={t.color} size={28} />
+                  ))}
+              </span>
+              <ChevronRightIcon size={18} className="shrink-0 text-faint" />
+            </button>
+          ))}
+        </List>
       )}
 
       <SectionTitle
         action={
-          <Button variant="ghost" className="-mr-3 min-h-10" onClick={() => setEditPlayer("new")}>
-            <PlusIcon size={18} /> Player
-          </Button>
+          <IconButton label="Add player" onClick={() => setEditPlayer("new")} className="-mr-3 text-brand!">
+            <PlusIcon />
+          </IconButton>
         }
       >
-        Players · {players.length}
+        Players
       </SectionTitle>
-      {withoutTeam.length > 0 && teams.length > 0 && (
-        <p className="mb-2 text-xs font-medium text-muted">Without team: {withoutTeam.map((p) => p.name).join(", ")}</p>
-      )}
-      <Card className="divide-y divide-line">
+      <List>
         {players.map((p) => {
           const team = p.team_id ? teamsById.get(p.team_id) : null;
           return (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setEditPlayer(p)}
-              className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left active:bg-surface-2"
-            >
-              <Avatar name={p.name} color={team?.color} size={34} />
-              <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
-              <span className={cx("shrink-0 text-xs", p.claimed_at ? "text-brand" : "text-faint")}>{p.claimed_at ? "picked" : "open"}</span>
-              <span className="w-24 truncate text-right text-xs text-muted">{team?.name ?? "–"}</span>
-              <EditIcon size={16} className="text-faint" />
+            <button key={p.id} type="button" onClick={() => setEditPlayer(p)} className="flex min-h-14 w-full items-center gap-3 px-4 text-left active:bg-surface-2">
+              <Avatar name={p.name} color={team?.color} size={32} />
+              <span className="min-w-0 flex-1 truncate text-[17px] font-medium">{p.name}</span>
+              {p.claimed_at && (
+                <span role="img" aria-label="Linked to a phone" title="Linked to a phone" className="text-brand">
+                  <CheckIcon size={18} />
+                </span>
+              )}
+              <ChevronRightIcon size={18} className="text-faint" />
             </button>
           );
         })}
-      </Card>
+      </List>
 
+      <Sheet open={confirmShuffle} onClose={() => setConfirmShuffle(false)} title="Shuffle all teams?">
+        <div className="grid grid-cols-2 gap-2">
+          <Button onClick={() => setConfirmShuffle(false)}>Cancel</Button>
+          <Button
+            variant="primary"
+            disabled={drawing}
+            onClick={async () => {
+              setDrawing(true);
+              try {
+                await runAdmin({ action: "drawTeams" });
+                setConfirmShuffle(false);
+              } catch {
+                // runAdmin already showed the reason.
+              } finally {
+                setDrawing(false);
+              }
+            }}
+          >
+            Shuffle
+          </Button>
+        </div>
+      </Sheet>
       {editTeam !== null && <TeamSheet team={editTeam} onClose={() => setEditTeam(null)} />}
       {editPlayer !== null && <PlayerSheet player={editPlayer} onClose={() => setEditPlayer(null)} />}
     </div>

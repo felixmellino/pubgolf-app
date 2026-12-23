@@ -51,7 +51,7 @@ export function InstallHint() {
           setPrompt(null);
         }}
       >
-        Install as app
+        Install app
       </Button>
     );
   }
@@ -59,7 +59,7 @@ export function InstallHint() {
   if (isIos()) {
     return (
       <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted">
-        Install: <ShareIcon size={14} /> Share → “Add to Home Screen”
+        <ShareIcon size={14} /> Share → Add to Home Screen
       </p>
     );
   }

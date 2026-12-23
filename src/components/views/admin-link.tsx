@@ -50,18 +50,18 @@ export function AdminLinkView() {
       {error ? (
         <>
           <h1 className="font-display text-2xl font-semibold">Invalid link</h1>
-          <p className="text-muted">{error}. Check that you opened the complete admin link.</p>
+          <p className="text-muted">{error}</p>
           <Link href="/" className="text-brand">
-            Back to start
+            Home
           </Link>
         </>
       ) : sessions ? (
         sessions.length === 0 ? (
           <>
             <h1 className="font-display text-2xl font-semibold">No admin access</h1>
-            <p className="text-muted">Open the admin link you saved when you created the event.</p>
+            <p className="text-muted">Open your admin link on this device.</p>
             <Link href="/" className="text-brand">
-              Back to start
+              Home
             </Link>
           </>
         ) : (
@@ -78,7 +78,7 @@ export function AdminLinkView() {
           </>
         )
       ) : (
-        <p className="text-muted">Checking admin access…</p>
+        <p className="text-muted">Opening…</p>
       )}
     </main>
   );

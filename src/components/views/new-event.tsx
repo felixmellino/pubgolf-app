@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { ApiError, createEvent } from "@/lib/admin-api";
 import { adminLink, saveAdminSession } from "@/lib/storage";
-import { ShareIcon } from "../icons";
-import { Button, Card, CopyButton, Field, PageTitle } from "../ui";
+import { ChevronLeftIcon } from "../icons";
+import { ShareButtons } from "../share-buttons";
+import { Button, Field, PageTitle } from "../ui";
 
 function today(): string {
   const d = new Date();
@@ -44,37 +45,15 @@ export function NewEventView() {
   if (created) {
     return (
       <main className="mx-auto w-full max-w-md px-6 pb-10 pt-[max(3rem,env(safe-area-inset-top))]">
-        <PageTitle eyebrow="Event created">Your admin link</PageTitle>
-        <Card className="overflow-hidden p-5 ring-2 ring-accent">
-          <p className="font-display text-xl font-semibold tracking-tight">Save this link – it’s your key. 🔑</p>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
-            Only this link lets you enter scores and manage the event. It is shown only now. You’re already signed in on
-            this device; on another device just open the link.
-          </p>
-          <p className="tabular mt-4 select-all break-all rounded-2xl bg-surface-2 p-3 text-[13px] leading-relaxed text-text">
-            {created.link}
-          </p>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <CopyButton value={created.link} label="Copy" variant="primary" />
-            <Button
-              onClick={() => {
-                if (navigator.share) void navigator.share({ title: "Pubgolf admin link", url: created.link }).catch(() => {});
-              }}
-              disabled={typeof navigator !== "undefined" && !navigator.share}
-            >
-              <ShareIcon size={18} /> Share
-            </Button>
-          </div>
-          <p className="mt-3 text-xs text-faint">Tip: send it to yourself or store it in your password manager. Don’t post it in the group chat.</p>
-        </Card>
-        <p className="mt-6 text-sm text-muted">
-          Join code for everyone else: <span className="tabular font-bold text-text">{created.joinCode}</span>. The players are already set up – next, put the teams together.
-        </p>
+        <PageTitle>Save your admin link</PageTitle>
+        <p className="text-[15px] text-muted">It’s the only way to enter scores. Keep it private.</p>
+        <p className="tabular my-5 select-all break-all rounded-2xl bg-surface-2 p-4 text-sm">{created.link}</p>
+        <ShareButtons url={created.link} title="Pubgolf admin link" />
         <Link
           href={`/e/${created.joinCode}/admin`}
-          className="mt-6 flex min-h-12 w-full items-center justify-center rounded-full bg-text text-[15px] font-semibold text-white active:bg-black"
+          className="mt-8 flex min-h-12 w-full items-center justify-center rounded-2xl bg-accent text-[15px] font-semibold text-accent-ink active:brightness-95"
         >
-          Link saved – go to event
+          Saved, continue
         </Link>
       </main>
     );
@@ -82,17 +61,16 @@ export function NewEventView() {
 
   return (
     <main className="mx-auto w-full max-w-md px-6 pb-10 pt-[max(3rem,env(safe-area-inset-top))]">
-      <Link href="/" className="mb-6 inline-block text-sm text-muted">
-        ← Back
+      <Link href="/" aria-label="Back" className="-ml-3 mb-2 inline-flex size-12 items-center justify-center rounded-full text-muted active:bg-surface-2">
+        <ChevronLeftIcon size={24} />
       </Link>
-      <PageTitle eyebrow="For the admin">New event</PageTitle>
+      <PageTitle>New event</PageTitle>
       <form onSubmit={submit} className="space-y-5">
         <Field label="Name" placeholder="Pubgolf 2026" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required />
         <Field label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         {needsCode && (
           <Field
             label="Creation code"
-            hint="This server requires a code to create events."
             value={creationCode}
             onChange={(e) => setCreationCode(e.target.value)}
             autoComplete="off"
@@ -100,7 +78,7 @@ export function NewEventView() {
         )}
         {error && <p className="text-sm text-danger">{error}</p>}
         <Button type="submit" variant="primary" block disabled={busy || !name.trim()}>
-          {busy ? "Creating…" : "Create event"}
+          {busy ? "Creating…" : "Create"}
         </Button>
       </form>
     </main>

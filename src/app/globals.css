@@ -1,40 +1,43 @@
 @import "tailwindcss";
 
-/* Pubgolf design tokens: bright and sporty. White surfaces, ink type, one
-   signature golf green for actions and highlights, team colors for life. */
+/* Pubgolf design tokens: a white page, ink type, one deep golf green for
+   actions and the current bar, team colors for life. Lists sit directly on the
+   page with hairlines; tinted boxes are the exception. */
 @theme {
-  --color-bg: #f3f4f1;
+  --color-bg: #ffffff;
   --color-surface: #ffffff;
-  --color-surface-2: #f1f2ef;
-  --color-line: #e4e6e1;
-  --color-line-strong: #cfd3cc;
-  --color-text: #0f1311;
-  --color-muted: #5b625d;
-  --color-faint: #959c96;
+  --color-surface-2: #f4f6f3;
+  --color-line: #e8ebe7;
+  --color-line-strong: #cdd3cd;
+  --color-text: #101512;
+  --color-muted: #5f6762;
+  --color-faint: #98a09a;
 
   /* Signature golf green: filled buttons and highlights (always with white text, ≥ 4.5:1). */
-  --color-accent: #1a7d52;
-  --color-accent-soft: #e4f3ea;
+  --color-accent: #0f6b48;
+  --color-accent-soft: #e7f2ec;
   --color-accent-ink: #ffffff;
   /* Lighter green for accents on ink backgrounds (≥ 4.5:1 on --color-text). */
   --color-accent-bright: #5fd39a;
   /* Readable green for highlighted text/icons on white (≥ 4.5:1). */
-  --color-brand: #16704a;
+  --color-brand: #0f6b48;
   /* Penalties. */
   --color-hot: #e5484d;
   --color-hot-soft: #fdecec;
   --color-danger: #d13438;
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-inter-tight), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-figtree), ui-sans-serif, sans-serif;
 
-  --radius-card: 1.25rem;
-  --shadow-card: 0 1px 2px rgb(15 19 17 / 0.04), 0 4px 16px rgb(15 19 17 / 0.05);
+  --radius-card: 1rem;
 }
 
 :root {
   color-scheme: light;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Tab bar: labels sit just above the iPhone home indicator instead of far over it. */
+  --tabbar-pad: max(calc(var(--safe-bottom) - 12px), 0px);
+  --tabbar: calc(3.75rem + var(--tabbar-pad));
 }
 
 html,
@@ -60,6 +63,13 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
+}
+
+/* No double-tap zoom when tapping + quickly. */
+button,
+a,
+summary {
+  touch-action: manipulation;
 }
 
 input,

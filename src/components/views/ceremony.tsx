@@ -7,10 +7,9 @@ import { computeAwards } from "@/lib/awards";
 import { formatEventDate } from "@/lib/format";
 import { formatScore, openBars } from "@/lib/standings";
 import { useEvent, useSnapshot } from "../event-provider";
-import { TrophyIcon } from "../icons";
 import { teamHex } from "@/lib/teams";
 import { OpenBarsNotice } from "../open-bars-notice";
-import { Avatar, Button, Card, SectionTitle, cx } from "../ui";
+import { Avatar, Button, Card, List, cx } from "../ui";
 
 interface Entry {
   id: string;
@@ -23,7 +22,7 @@ interface Entry {
 
 function fireConfetti() {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const colors = ["#1a7d52", "#5fd39a", "#2a78d6", "#eb6834", "#e87ba4", "#eda100", "#1baf7a"];
+  const colors = ["#0f6b48", "#5fd39a", "#2a78d6", "#eb6834", "#e87ba4", "#eda100", "#1baf7a"];
   const base = { colors, disableForReducedMotion: true, zIndex: 70, ticks: 260, scalar: 0.9 };
   void confetti({ ...base, particleCount: 90, spread: 70, origin: { y: 0.35 } });
   setTimeout(() => void confetti({ ...base, particleCount: 50, angle: 60, spread: 55, origin: { x: 0, y: 0.6 } }), 250);
@@ -62,7 +61,7 @@ function Podium({ entries }: { entries: Entry[] }) {
                   ))}
                 </div>
                 <p className={cx("max-w-full truncate px-1 text-center font-display", first ? "text-lg font-bold" : "text-sm font-bold")}>{e.name}</p>
-                <p className="tabular mb-2 text-lg font-bold">{formatScore(e.total)} <span className="text-xs font-semibold text-muted">avg</span></p>
+                <p className="tabular mb-2 text-lg font-bold">{formatScore(e.total)}</p>
               </>
             ) : (
               <p className="mb-2 text-sm text-faint">–</p>
@@ -109,18 +108,14 @@ export function Ceremony() {
 
   return (
     <div>
-      <header className="mb-8 text-center">
-        <span className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-accent text-accent-ink"><TrophyIcon size={28} /></span>
-        <p className="text-[13px] text-muted">{dateLabel}</p>
-        <h1 className="font-display text-[28px] font-semibold tracking-tight">Awards</h1>
-      </header>
+      <p className="mb-6 text-[15px] text-muted">{dateLabel}</p>
 
       {admin && <OpenBarsNotice bars={openBars(snap, event.current_bar_id)} className="mb-6" />}
       <Podium entries={entries} />
-      <p className="-mt-4 mb-6 text-center text-xs text-muted">Average sips per player · fewest wins</p>
+      <p className="-mt-4 mb-6 text-center text-xs text-muted">Ø sips per player</p>
 
       {rest.length > 0 && (
-        <Card className="divide-y divide-line">
+        <List>
           {rest.map((e) => (
             <div key={e.id} className="flex min-h-12 items-center gap-3 px-4">
               <span className="tabular w-6 text-muted">{e.rank ?? "–"}</span>
@@ -128,34 +123,27 @@ export function Ceremony() {
               <span className="tabular w-16 text-right font-bold">{formatScore(e.total)}</span>
             </div>
           ))}
-        </Card>
+        </List>
       )}
 
       {awards.length > 0 && (
         <>
-          <SectionTitle>Stats</SectionTitle>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="mt-8 grid grid-cols-2 gap-2">
             {awards.map((a) => (
               <Card key={a.key} className="p-4">
                 <p className="text-xs text-muted">{a.title}</p>
                 <p className="tabular mt-1 text-lg font-semibold">{a.value}</p>
                 {a.names.length > 0 && <p className="mt-0.5 truncate text-sm">{a.names.join(", ")}</p>}
-                {a.detail && <p className="mt-0.5 text-xs text-faint">{a.detail}</p>}
+                {a.detail && <p className="mt-0.5 text-xs text-muted">{a.detail}</p>}
               </Card>
             ))}
           </div>
         </>
       )}
 
-      <div className="mt-8 space-y-3 text-center">
-        <Button variant="ghost" onClick={celebrate}>
-          More confetti
-        </Button>
-        <p className="text-xs text-faint">
-          Result archived · read-only
-          {admin && " · Reopen it in Admin"}
-        </p>
-      </div>
+      <Button variant="ghost" block className="mt-4" onClick={celebrate}>
+        Confetti
+      </Button>
     </div>
   );
 }

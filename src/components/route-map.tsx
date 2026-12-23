@@ -16,8 +16,8 @@ const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 maplibregl.setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
 
 const PIN = {
-  current: { bg: "#1a7d52", fg: "#ffffff", size: 34, font: 15 },
-  todo: { bg: "#0f1311", fg: "#ffffff", size: 28, font: 13 },
+  current: { bg: "#0f6b48", fg: "#ffffff", size: 34, font: 15 },
+  todo: { bg: "#101512", fg: "#ffffff", size: 28, font: 13 },
   done: { bg: "#b9beb8", fg: "#ffffff", size: 28, font: 13 },
 } as const;
 
@@ -117,7 +117,7 @@ export default function RouteMap({ bars, currentId, height = 260 }: { bars: BarR
           id: "route-line",
           type: "line",
           source: "route",
-          paint: { "line-color": "#0f1311", "line-width": 2, "line-opacity": 0.45, "line-dasharray": [2, 2] },
+          paint: { "line-color": "#101512", "line-width": 2, "line-opacity": 0.45, "line-dasharray": [2, 2] },
         });
       }
     };
@@ -136,7 +136,7 @@ export default function RouteMap({ bars, currentId, height = 260 }: { bars: BarR
     // `isolate` keeps the map's internal z-indexes below the sticky header and bottom nav.
     <div
       ref={container}
-      className="isolate overflow-hidden rounded-[var(--radius-card)] bg-surface-2 shadow-[var(--shadow-card)]"
+      className="isolate overflow-hidden rounded-[var(--radius-card)] bg-surface-2"
       style={{ height }}
       role="region"
       aria-label="Map of the route"

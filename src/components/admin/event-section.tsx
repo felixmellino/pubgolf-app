@@ -1,21 +1,24 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import type { AdminSection } from "@/lib/admin-sections";
 import { useIsClient } from "@/lib/use-is-client";
 import { adminLink, forgetEvent, removeAdminSession } from "@/lib/storage";
 import type { EventStatus } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
-import { ShareIcon } from "../icons";
+import { ChevronRightIcon, ClockIcon, EditIcon, KeyIcon, RouteIcon, ShareIcon, TrashIcon, UsersIcon, WarningIcon } from "../icons";
 import { FinishEventSheet } from "../finish-event-sheet";
-import { Button, Card, CopyButton, Field, SectionTitle, Sheet, useToast } from "../ui";
+import { ShareButtons } from "../share-buttons";
+import { Button, Field, List, Sheet, cx } from "../ui";
 
 function JoinQr({ url }: { url: string }) {
   const [svg, setSvg] = useState("");
   useEffect(() => {
     // Dark modules on a light field: inverted QR codes don't scan on every phone.
-    QRCode.toString(url, { type: "svg", margin: 2, errorCorrectionLevel: "M", color: { dark: "#0f1311", light: "#ffffff" } })
+    QRCode.toString(url, { type: "svg", margin: 2, errorCorrectionLevel: "M", color: { dark: "#101512", light: "#ffffff" } })
       .then(setSvg)
       .catch(() => setSvg(""));
   }, [url]);
@@ -30,7 +33,7 @@ function JoinQr({ url }: { url: string }) {
   );
 }
 
-function StatusCard() {
+function StatusActions() {
   const { event } = useSnapshot();
   const { runAdmin } = useEvent();
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -46,12 +49,7 @@ function StatusCard() {
   }
 
   return (
-    <Card className="p-5">
-      <p className="text-[13px] text-muted">Status</p>
-      <p className="mt-1 font-display text-xl font-semibold">
-        {event.status === "setup" ? "Getting ready" : event.status === "live" ? "Event is live" : "Event finished"}
-      </p>
-      <div className="mt-4">
+    <div className="mb-6">
         {event.status === "setup" && (
           <Button variant="primary" block disabled={busy} onClick={() => setStatus("live")}>
             Start event
@@ -62,70 +60,48 @@ function StatusCard() {
             <Button disabled={busy} onClick={() => setStatus("setup")}>
               Pause
             </Button>
-            <Button variant="danger" disabled={busy} onClick={() => setConfirmEnd(true)}>
+            <Button variant="primary" disabled={busy} onClick={() => setConfirmEnd(true)}>
               Finish event
             </Button>
           </div>
         )}
         {event.status === "finished" && (
           <Button block disabled={busy} onClick={() => setStatus("live")}>
-            Reopen (to correct)
+            Reopen event
           </Button>
         )}
-      </div>
       <FinishEventSheet open={confirmEnd} onClose={() => setConfirmEnd(false)} />
-    </Card>
+    </div>
   );
 }
 
-function ShareCard() {
+function InviteSheet({ onClose }: { onClose: () => void }) {
   const { event } = useSnapshot();
   const origin = useIsClient() ? window.location.origin : "";
   const joinUrl = `${origin}/join/${event.join_code}`;
   return (
-    <Card className="p-5">
-      <div className="mb-5 text-center">
-        <p className="text-[13px] text-muted">Join code</p>
-        <p className="tabular mt-1 text-[30px] font-semibold tracking-[0.2em]">{event.join_code}</p>
-      </div>
+    <Sheet open onClose={onClose} title="Invite">
       {origin && <JoinQr url={joinUrl} />}
-      <div className="mt-5 grid grid-cols-2 gap-2">
-        <CopyButton value={joinUrl} label="Copy link" />
-        <Button
-          onClick={() => {
-            if (navigator.share) void navigator.share({ title: event.name, text: `Pubgolf: ${event.name} – code ${event.join_code}`, url: joinUrl }).catch(() => {});
-          }}
-        >
-          <ShareIcon size={18} /> Share
-        </Button>
-      </div>
-    </Card>
+      <p className="tabular mb-6 mt-2 text-center text-[32px] font-bold tracking-[0.15em]">{event.join_code}</p>
+      <ShareButtons url={joinUrl} title={event.name} />
+    </Sheet>
   );
 }
 
-function AdminKeyCard() {
+function AdminLinkSheet({ onClose }: { onClose: () => void }) {
   const { admin } = useEvent();
   const router = useRouter();
-  const [show, setShow] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const origin = useIsClient() ? window.location.origin : "";
   if (!admin) return null;
   const link = adminLink(origin, admin.token);
   return (
-    <Card className="p-5">
-      <p className="font-display font-semibold">Admin link</p>
-      <p className="mt-1 text-sm text-muted">Your key for other devices. Don’t post it in the group chat.</p>
-      {show && <p className="tabular mt-3 select-all break-all rounded-xl border border-line bg-bg p-3 text-[13px]">{link}</p>}
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <Button onClick={() => setShow((s) => !s)}>{show ? "Hide" : "Show"}</Button>
-        <CopyButton value={link} />
-      </div>
-      <Button variant="ghost" block className="mt-2" onClick={() => setConfirm(true)}>
-        Sign out on this device
-      </Button>
-      <Sheet open={confirm} onClose={() => setConfirm(false)} title="Sign out?">
-        <p className="text-sm text-muted">Admin access is removed from this device. You can only get back in with the admin link.</p>
-        <div className="mt-6 grid grid-cols-2 gap-2">
+    <Sheet open onClose={onClose} title={confirm ? "Sign out?" : "Admin link"}>
+      <p className="mb-5 text-[15px] text-muted">
+        {confirm ? "You’ll need the admin link to get back in." : "Opens the event as admin on another device. Keep it private."}
+      </p>
+      {confirm ? (
+        <div className="grid grid-cols-2 gap-2">
           <Button onClick={() => setConfirm(false)}>Cancel</Button>
           <Button
             variant="danger"
@@ -138,34 +114,42 @@ function AdminKeyCard() {
             Sign out
           </Button>
         </div>
-      </Sheet>
-    </Card>
+      ) : (
+        <>
+          <ShareButtons url={link} title="Pubgolf admin link" />
+          <Button variant="ghost" block className="mt-2" onClick={() => setConfirm(true)}>
+            Sign out on this device
+          </Button>
+        </>
+      )}
+    </Sheet>
   );
 }
 
-function SettingsCard() {
+function DetailsSheet({ onClose }: { onClose: () => void }) {
   const { event } = useSnapshot();
   const { runAdmin } = useEvent();
-  const toast = useToast();
   const [name, setName] = useState(event.name);
   const [date, setDate] = useState(event.event_date.slice(0, 10));
   const [busy, setBusy] = useState(false);
   const dirty = name.trim() !== event.name || date !== event.event_date.slice(0, 10);
 
   return (
-    <Card className="space-y-5 p-5">
+    <Sheet open onClose={onClose} title="Name and date">
+      <div className="space-y-5">
       <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
       <Field label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-      {dirty && (
         <Button
           variant="primary"
           block
-          disabled={busy || !name.trim()}
+          disabled={busy || !dirty || !name.trim()}
           onClick={async () => {
             setBusy(true);
             try {
               await runAdmin({ action: "updateEvent", name: name.trim(), event_date: date });
-              toast("Saved");
+              onClose();
+            } catch {
+              // runAdmin already showed the reason.
             } finally {
               setBusy(false);
             }
@@ -173,30 +157,22 @@ function SettingsCard() {
         >
           Save
         </Button>
-      )}
-    </Card>
+      </div>
+    </Sheet>
   );
 }
 
-function DeleteCard() {
+function DeleteSheet({ onClose }: { onClose: () => void }) {
   const { event } = useSnapshot();
   const { runAdmin } = useEvent();
-  const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const matches = code.trim().toUpperCase() === event.join_code;
 
   return (
-    <Card className="p-5">
-      <p className="font-semibold">Delete event</p>
-      <p className="mt-1 text-sm text-muted">Removes this event with all teams, scores, penalties and photos for everyone. This can’t be undone.</p>
-      <Button variant="danger" block className="mt-4" onClick={() => setOpen(true)}>
-        Delete event
-      </Button>
-      <Sheet open={open} onClose={() => !busy && setOpen(false)} title="Delete this event?">
-        <p className="text-sm text-muted">
-          “{event.name}” and everything in it will be gone for everyone. Type the join code{" "}
-          <span className="tabular font-semibold text-text">{event.join_code}</span> to confirm.
+      <Sheet open onClose={() => !busy && onClose()} title="Delete event?">
+        <p className="text-[15px] text-muted">
+          Everything is gone for everyone. Enter <span className="tabular font-semibold text-text">{event.join_code}</span> to confirm.
         </p>
         <Field
           className="mt-4"
@@ -209,7 +185,7 @@ function DeleteCard() {
           maxLength={6}
         />
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <Button disabled={busy} onClick={() => setOpen(false)}>
+          <Button disabled={busy} onClick={onClose}>
             Cancel
           </Button>
           <Button
@@ -227,26 +203,65 @@ function DeleteCard() {
               }
             }}
           >
-            {busy ? "Deleting…" : "Delete forever"}
+            {busy ? "Deleting…" : "Delete"}
           </Button>
         </div>
       </Sheet>
-    </Card>
   );
 }
 
+type OpenSheet = "invite" | "details" | "link" | "delete";
+
+const rowClass = "flex min-h-14 w-full items-center gap-4 px-4 text-left text-[17px] font-medium active:bg-surface-2";
+
+/** Settings: everything that isn't needed while playing, one tap away. */
 export function EventSection() {
+  const { event, teams, bars, penaltyTypes } = useSnapshot();
+  const { code } = useEvent();
+  const [sheet, setSheet] = useState<OpenSheet | null>(null);
+  const close = () => setSheet(null);
+
+  const link = (section: AdminSection, label: string, icon: ReactNode, value?: ReactNode) => (
+    <Link href={`/e/${code}/admin?s=${section}`} className={rowClass}>
+      <RowContent icon={icon} label={label} value={value} />
+    </Link>
+  );
+  const button = (target: OpenSheet, label: string, icon: ReactNode, value?: ReactNode) => (
+    <button type="button" onClick={() => setSheet(target)} className={cx(rowClass, target === "delete" && "text-danger")}>
+      <RowContent icon={icon} label={label} value={value} />
+    </button>
+  );
+
   return (
     <div>
-      <StatusCard />
-      <SectionTitle>Invite</SectionTitle>
-      <ShareCard />
-      <SectionTitle>Settings</SectionTitle>
-      <SettingsCard />
-      <SectionTitle>Access</SectionTitle>
-      <AdminKeyCard />
-      <SectionTitle>Danger zone</SectionTitle>
-      <DeleteCard />
+      <StatusActions />
+      <List>
+        {button("invite", "Invite", <ShareIcon />, event.join_code)}
+        {link("players", "Teams", <UsersIcon />, teams.length)}
+        {link("bars", "Route", <RouteIcon />, bars.length)}
+        {link("rules", "Penalties", <WarningIcon />, penaltyTypes.length)}
+      </List>
+      <List className="mt-8">
+        {button("details", "Name and date", <EditIcon />)}
+        {button("link", "Admin link", <KeyIcon />)}
+        {link("log", "Log", <ClockIcon />)}
+        {button("delete", "Delete event", <TrashIcon />)}
+      </List>
+      {sheet === "invite" && <InviteSheet onClose={close} />}
+      {sheet === "details" && <DetailsSheet onClose={close} />}
+      {sheet === "link" && <AdminLinkSheet onClose={close} />}
+      {sheet === "delete" && <DeleteSheet onClose={close} />}
     </div>
+  );
+}
+
+function RowContent({ icon, label, value }: { icon: ReactNode; label: string; value?: ReactNode }) {
+  return (
+    <>
+      <span className="text-muted">{icon}</span>
+      <span className="flex-1">{label}</span>
+      {value !== undefined && <span className="tabular text-[15px] text-muted">{value}</span>}
+      <ChevronRightIcon size={18} className="text-faint" />
+    </>
   );
 }

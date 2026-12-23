@@ -7,13 +7,14 @@ import { getAdminSessions, getLastEvent, tokenFromInput, type AdminSession } fro
 import { useIsClient } from "@/lib/use-is-client";
 import { ChevronRightIcon, FlagIcon, ShieldIcon } from "../icons";
 import { InstallHint } from "../install-hint";
-import { Button, Card, Field } from "../ui";
+import { Button, Card, Field, Sheet } from "../ui";
 
 export function HomeView() {
   const router = useRouter();
   const params = useSearchParams();
   const [code, setCode] = useState("");
   const [adminInput, setAdminInput] = useState("");
+  const [adminOpen, setAdminOpen] = useState(false);
   const adminToken = tokenFromInput(adminInput);
   const isClient = useIsClient();
   const sessions = useMemo<AdminSession[]>(() => (isClient ? Object.values(getAdminSessions()) : []), [isClient]);
@@ -30,12 +31,11 @@ export function HomeView() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 pb-10 pt-[max(4rem,env(safe-area-inset-top))]">
-      <div className="mb-10">
-        <div className="mb-6 inline-flex size-14 items-center justify-center rounded-full bg-accent text-accent-ink">
+      <div className="mb-8">
+        <div className="mb-5 inline-flex size-14 items-center justify-center rounded-full bg-accent text-accent-ink">
           <FlagIcon size={28} />
         </div>
         <h1 className="font-display text-[40px] font-bold leading-none tracking-tight">Pubgolf</h1>
-        <p className="mt-4 text-[16px] leading-relaxed text-muted">Fewer sips, better score. The live leaderboard for our night out.</p>
       </div>
 
       <form
@@ -45,42 +45,37 @@ export function HomeView() {
         }}
         className="space-y-3"
       >
-        <label htmlFor="code" className="block text-[13px] font-medium text-muted">
-          Join code
-        </label>
         <input
-          id="code"
+          aria-label="Join code"
           inputMode="text"
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}
-          placeholder="ABC234"
+          placeholder="CODE"
           value={cleaned}
           onChange={(e) => setCode(e.target.value)}
-          className="tabular min-h-16 w-full rounded-2xl bg-surface px-5 text-center text-[26px] font-semibold tracking-[0.25em] text-text shadow-[var(--shadow-card)] outline-none placeholder:text-line-strong focus:ring-2 focus:ring-text"
+          className="tabular min-h-16 w-full rounded-2xl bg-surface-2 px-5 text-center text-[26px] font-bold tracking-[0.25em] text-text outline-none placeholder:text-faint focus:ring-2 focus:ring-accent"
         />
         <Button type="submit" variant="primary" block disabled={cleaned.length !== 6}>
-          Let’s go
+          Join
         </Button>
       </form>
 
       {(sessions.length > 0 || (lastEvent && !adminCodes.has(lastEvent))) && (
-        <div className="mt-10 space-y-2">
-          <p className="text-[13px] font-medium text-muted">On this device</p>
-          <Card className="divide-y divide-line">
+        <div className="mt-8">
+          <Card className="divide-y divide-line overflow-hidden">
             {sessions.map((s) => (
-              <Link key={s.eventId} href={`/e/${s.joinCode}`} className="flex min-h-14 items-center gap-3 px-4 active:bg-surface-2">
+              <Link key={s.eventId} href={`/e/${s.joinCode}`} className="flex min-h-14 items-center gap-3 px-4 active:bg-line">
                 <ShieldIcon size={18} />
                 <span className="flex-1 truncate font-semibold">{s.name ?? s.joinCode}</span>
-                <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-accent-ink">Admin</span>
+                <span className="sr-only">Admin</span>
                 <ChevronRightIcon size={18} className="text-faint" />
               </Link>
             ))}
             {lastEvent && !adminCodes.has(lastEvent) && (
-              <Link href={`/e/${lastEvent}`} className="flex min-h-14 items-center gap-3 px-4 active:bg-surface-2">
+              <Link href={`/e/${lastEvent}`} className="flex min-h-14 items-center gap-3 px-4 active:bg-line">
                 <FlagIcon size={18} className="text-muted" />
                 <span className="tabular flex-1 font-bold">{lastEvent}</span>
-                <span className="text-xs text-muted">Recent</span>
                 <ChevronRightIcon size={18} className="text-faint" />
               </Link>
             )}
@@ -90,33 +85,38 @@ export function HomeView() {
 
       <div className="mt-auto space-y-2 pt-12">
         <InstallHint />
-        <Link href="/new" className="flex min-h-12 items-center justify-center rounded-full text-[15px] font-semibold text-muted active:text-text">
-          Create new event
-        </Link>
-        <details className="rounded-2xl bg-surface px-4 shadow-[var(--shadow-card)]">
-          <summary className="flex min-h-12 cursor-pointer items-center justify-center text-[15px] font-semibold text-muted">I’m the admin</summary>
-          <form
-            className="space-y-3 pb-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (adminToken) router.push(`/admin?token=${encodeURIComponent(adminToken)}`);
-            }}
-          >
-            <Field
-              label="Paste your admin link"
-              value={adminInput}
-              onChange={(e) => setAdminInput(e.target.value)}
-              autoCapitalize="none"
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-            />
-            <Button type="submit" variant="dark" block disabled={!adminToken}>
-              Open as admin
-            </Button>
-          </form>
-        </details>
+        <div className="grid grid-cols-2 gap-2">
+          <Link href="/new" className="flex min-h-12 items-center justify-center rounded-2xl text-[15px] font-semibold text-muted active:bg-surface-2">
+            New event
+          </Link>
+          <Button variant="ghost" className="font-semibold" onClick={() => setAdminOpen(true)}>
+            I’m the admin
+          </Button>
+        </div>
       </div>
+
+      <Sheet open={adminOpen} onClose={() => setAdminOpen(false)} title="Admin link">
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (adminToken) router.push(`/admin?token=${encodeURIComponent(adminToken)}`);
+          }}
+        >
+          <Field
+            label="Paste your link"
+            value={adminInput}
+            onChange={(e) => setAdminInput(e.target.value)}
+            autoCapitalize="none"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+          />
+          <Button type="submit" variant="primary" block disabled={!adminToken}>
+            Open
+          </Button>
+        </form>
+      </Sheet>
     </main>
   );
 }

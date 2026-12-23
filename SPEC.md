@@ -60,6 +60,7 @@ Mobile-first PWA für einen Pubgolf-Abend. Genau ein Admin pro Event verwaltet a
 - **A27 Nicht dabei:** Admin tippt in „Enter“ auf den Namen → „Skip this bar“ oder „Out for the night“ (füllt nur leere Bars ab hier). Gespeichert als Score `0`.
 - **A28 Zugang:** iPhones trennen Safari und die installierte App; darum zeigt die Charakterwahl in Safari zuerst den Installationshinweis samt Code. Auf der Startseite lässt sich der Admin-Link einfügen („I’m the admin“). „Just watching“ öffnet das Event ohne Charakter (nur lokal gespeichert).
 - **A29 Ablauf-Details:** „Finish event“ gibt es auch in „Enter“ an der letzten Bar; Beenden ist gesperrt, solange Einträge ungesendet sind. Route blendet erledigte Bars während des Events ein-/ausklappbar aus. „How it works“ (Leaderboard, Charakterwahl) erklärt die Regeln kurz.
+- **A30 Oberfläche:** So wenig Text wie möglich. Untere Leiste: Ranking, Scorecard, Route, Penalties, für den Admin zusätzlich „+“ in der Mitte. Einstellungen liegen hinter dem Icon oben rechts, Regeln und Eventwechsel hinter dem eigenen Avatar. Die Regeln stehen außerdem im Ranking, bis die erste Bar zählt. Der Verbindungsstatus erscheint nur bei Problemen (offline, ungesendete Einträge). Ersetzt abweichende Angaben in A24/A29.
 - **A11 Rate-Limiting:** Keins. Admin-Tokens haben 256 Bit Entropie, Brute-Force ist ausgeschlossen. Self-Join ist begrenzt (Namenslänge, max. 100 Spieler pro Event).
 
 ## Phasen

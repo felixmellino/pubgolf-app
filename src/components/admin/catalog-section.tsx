@@ -4,8 +4,8 @@ import { useState } from "react";
 import { formatStrokesDelta } from "@/lib/format";
 import type { PenaltyTypeRow } from "@/lib/types";
 import { useEvent, useSnapshot } from "../event-provider";
-import { EditIcon, PlusIcon } from "../icons";
-import { Button, Card, Empty, Field, IconButton, SectionTitle, Sheet, cx } from "../ui";
+import { ChevronRightIcon, PlusIcon } from "../icons";
+import { Button, Empty, Field, IconButton, List, Sheet, cx } from "../ui";
 
 function PenaltyTypeSheet({ item, onClose }: { item: PenaltyTypeRow | "new"; onClose: () => void }) {
   const { runAdmin } = useEvent();
@@ -31,18 +31,15 @@ function PenaltyTypeSheet({ item, onClose }: { item: PenaltyTypeRow | "new"; onC
   return (
     <Sheet open onClose={onClose} title={editing ? "Edit penalty" : "New penalty"}>
       <div className="space-y-5">
-        <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="e.g. Spilled drink" autoFocus={!editing} />
+        <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoFocus={!editing} />
         <div className="flex items-center justify-between">
-          <div>
-            <p className="text-[15px]">Effect</p>
-            <p className="text-xs text-muted">{strokes > 0 ? "Penalty: adds sips" : "Bonus: removes sips"}</p>
-          </div>
+          <p className="text-[15px]">Sips</p>
           <div className="flex items-center gap-1">
-            <IconButton label="weniger" onClick={() => step(-1)} className="border border-line text-xl">
+            <IconButton label="Less" onClick={() => step(-1)} className="border border-line text-xl">
               −
             </IconButton>
             <span className={cx("tabular w-12 text-center text-2xl font-semibold", strokes < 0 && "text-brand")}>{formatStrokesDelta(strokes)}</span>
-            <IconButton label="mehr" onClick={() => step(1)} className="border border-line text-xl">
+            <IconButton label="More" onClick={() => step(1)} className="border border-line text-xl">
               +
             </IconButton>
           </div>
@@ -64,7 +61,7 @@ function PenaltyTypeSheet({ item, onClose }: { item: PenaltyTypeRow | "new"; onC
         </Button>
         {editing && (
           <Button variant="ghost" block disabled={busy} onClick={() => run(() => runAdmin({ action: "deletePenaltyType", penaltyTypeId: editing.id }))}>
-            Delete from catalog (given penalties stay)
+            Delete penalty
           </Button>
         )}
       </div>
@@ -78,33 +75,25 @@ export function CatalogSection() {
 
   return (
     <div>
-      <SectionTitle
-        action={
-          <Button variant="ghost" className="-mr-3 min-h-10" onClick={() => setEdit("new")}>
-            <PlusIcon size={18} /> Penalty
-          </Button>
-        }
-      >
-        Penalty catalog
-      </SectionTitle>
+      <Button variant="primary" block className="mb-4" onClick={() => setEdit("new")}>
+        <PlusIcon size={18} /> Add penalty
+      </Button>
       {penaltyTypes.length === 0 ? (
-        <Empty>No penalties yet.</Empty>
+        <Empty>No penalties yet</Empty>
       ) : (
-        <Card className="divide-y divide-line">
+        <List>
           {penaltyTypes.map((p) => (
             <button key={p.id} type="button" onClick={() => setEdit(p)} className="flex min-h-14 w-full items-center gap-4 px-4 py-2 text-left active:bg-surface-2">
-              <span className={cx("tabular inline-flex h-8 min-w-11 items-center justify-center rounded-xl text-[15px] font-bold", p.strokes < 0 ? "bg-accent text-accent-ink" : "bg-hot text-white")}>{formatStrokesDelta(p.strokes)}</span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate">{p.name}</span>
-                {p.description && <span className="block truncate text-xs text-muted">{p.description}</span>}
+                <span className="block truncate text-[17px] font-medium">{p.name}</span>
+                {p.description && <span className="block truncate text-sm text-muted">{p.description}</span>}
               </span>
-              <EditIcon size={16} className="text-faint" />
+              <span className={cx("tabular text-[17px] font-bold", p.strokes < 0 ? "text-brand" : "text-danger")}>{formatStrokesDelta(p.strokes)}</span>
+              <ChevronRightIcon size={18} className="text-faint" />
             </button>
           ))}
-        </Card>
+        </List>
       )}
-      <p className="mt-2 text-xs text-faint">Changes only affect penalties handed out from now on.</p>
-
       {edit !== null && <PenaltyTypeSheet item={edit} onClose={() => setEdit(null)} />}
     </div>
   );

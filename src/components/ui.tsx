@@ -14,6 +14,7 @@ import {
   type ReactNode,
   type TextareaHTMLAttributes,
 } from "react";
+import { createPortal } from "react-dom";
 import { rosterImage } from "@/lib/roster";
 import { teamHex } from "@/lib/teams";
 import { CheckIcon, CloseIcon, CopyIcon, MinusIcon, PlusIcon } from "./icons";
@@ -31,7 +32,7 @@ type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "dark";
 const buttonStyles: Record<ButtonVariant, string> = {
   primary: "bg-accent text-accent-ink font-semibold active:brightness-95 disabled:opacity-40",
   dark: "bg-text text-white font-semibold active:bg-black disabled:opacity-40",
-  secondary: "bg-surface text-text border border-line font-medium active:bg-surface-2 disabled:opacity-40",
+  secondary: "bg-surface-2 text-text font-semibold active:bg-line disabled:opacity-40",
   ghost: "text-muted font-medium active:text-text active:bg-surface-2 disabled:opacity-40",
   danger: "bg-hot-soft text-danger font-semibold active:brightness-95 disabled:opacity-40",
 };
@@ -46,7 +47,7 @@ export function Button({
     <button
       type="button"
       className={cx(
-        "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-[15px] transition-[transform,filter,background-color] duration-150 active:scale-[0.98] select-none",
+        "inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 text-[15px] transition-[transform,filter,background-color] duration-150 active:scale-[0.98] select-none",
         buttonStyles[variant],
         block && "w-full",
         className,
@@ -79,16 +80,20 @@ export function IconButton({
 // Layout
 // ---------------------------------------------------------------------------
 
+/** Tinted box for the few things that need a frame. */
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return (
-    <div className={cx("rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)]", className)}>{children}</div>
-  );
+  return <div className={cx("rounded-[var(--radius-card)] bg-surface-2", className)}>{children}</div>;
+}
+
+/** Edge-to-edge list on the page: rows bring their own px-4, matching the page padding. */
+export function List({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={cx("-mx-4 divide-y divide-line border-y border-line", className)}>{children}</div>;
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-3 mt-8 flex items-end justify-between gap-3 first:mt-0">
-      <h2 className="text-[13px] font-semibold uppercase tracking-wider text-muted">{children}</h2>
+    <div className="mt-4 flex min-h-12 items-center justify-between gap-3 first:mt-0">
+      <h2 className="text-[17px] font-semibold tracking-tight">{children}</h2>
       {action}
     </div>
   );
@@ -98,16 +103,16 @@ export function PageTitle({ eyebrow, children }: { eyebrow?: ReactNode; children
   return (
     <header className="mb-6">
       {eyebrow && <p className="mb-1 text-[13px] font-medium text-muted">{eyebrow}</p>}
-      <h1 className="font-display text-[24px] font-semibold leading-tight tracking-tight">{children}</h1>
+      <h1 className="font-display text-[28px] font-bold leading-tight tracking-tight">{children}</h1>
     </header>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-[var(--radius-card)] border border-dashed border-line-strong px-4 py-8 text-center text-sm text-muted">
+    <div className="px-4 py-10 text-center text-[15px] text-muted">
       {children}
-    </p>
+    </div>
   );
 }
 
@@ -148,45 +153,6 @@ export function TextArea({
         {label}
       </label>
       <textarea id={id} className={cx(fieldClass, "min-h-28 leading-relaxed")} {...rest} />
-    </div>
-  );
-}
-
-export function Segmented<T extends string>({
-  value,
-  options,
-  onChange,
-  label,
-}: {
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (v: T) => void;
-  label: string;
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-full bg-line/60 p-1">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={cx(
-            "relative min-h-12 flex-auto rounded-full px-1.5 text-[13px] font-semibold transition-colors",
-            value === o.value ? "text-text" : "text-muted",
-          )}
-        >
-          {value === o.value && (
-            <motion.span
-              layoutId={`seg-${label}`}
-              className="absolute inset-0 rounded-full bg-surface shadow-[0_1px_3px_rgb(15_19_17/0.12)]"
-              transition={{ type: "spring", duration: 0.35, bounce: 0.15 }}
-            />
-          )}
-          <span className="relative">{o.label}</span>
-        </button>
-      ))}
     </div>
   );
 }
@@ -240,16 +206,6 @@ export function Avatar({
   );
 }
 
-/** Team badge: colored dot + name (color never carries meaning alone). */
-export function TeamTag({ name, color, className }: { name: string; color?: string | null; className?: string }) {
-  return (
-    <span className={cx("inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted", className)}>
-      <span className="inline-block size-2 shrink-0 rounded-full" style={{ background: teamHex(color) }} />
-      <span className="truncate">{name}</span>
-    </span>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Stepper: big, thumb-friendly +/- control
 // ---------------------------------------------------------------------------
@@ -296,7 +252,7 @@ export function Stepper({
         aria-label={`${label}: more`}
         disabled={value !== null && value >= max}
         onClick={() => onChange(value === null ? min : Math.min(max, value + 1))}
-        className="flex size-12 items-center justify-center rounded-full bg-accent text-accent-ink transition-transform active:scale-95 active:brightness-95 disabled:opacity-30"
+        className="flex size-12 items-center justify-center rounded-full bg-accent-soft text-brand transition-transform active:scale-95 active:brightness-95 disabled:opacity-30"
       >
         <PlusIcon size={20} />
       </button>
@@ -331,7 +287,9 @@ export function Sheet({
     };
   }, [open, onClose]);
 
-  return (
+  if (typeof document === "undefined") return null;
+  // Rendered at the end of <body>, so no blurred or sticky parent can trap or cover it.
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true" aria-label={title}>
@@ -343,7 +301,7 @@ export function Sheet({
             onClick={onClose}
           />
           <motion.div
-            className="relative max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-surface px-5 pt-3 shadow-2xl"
+            className="relative max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-surface px-5 pt-3 shadow-2xl"
             style={{ paddingBottom: "calc(1.5rem + var(--safe-bottom))" }}
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
@@ -361,7 +319,8 @@ export function Sheet({
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 
@@ -440,7 +399,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         className="pointer-events-none fixed inset-x-0 z-[60] flex flex-col items-center gap-2 px-4"
-        style={{ bottom: "calc(5.5rem + var(--safe-bottom))" }}
+        style={{ bottom: "calc(var(--tabbar) + 0.75rem)" }}
         aria-live="polite"
       >
         <AnimatePresence>
@@ -451,7 +410,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 6 }}
               className={cx(
-                "max-w-sm rounded-full px-5 py-3 text-sm font-semibold shadow-xl",
+                "max-w-sm rounded-2xl px-5 py-3 text-sm font-semibold shadow-xl",
                 t.tone === "error" ? "bg-danger text-white" : "bg-text text-white",
               )}
             >

@@ -5,7 +5,7 @@ import { formatStrokesDelta, timeOf } from "@/lib/format";
 import { getBrowserDb } from "@/lib/supabase-browser";
 import type { AuditLogRow, EventSnapshot } from "@/lib/types";
 import { useSnapshot } from "../event-provider";
-import { Button, Card, Empty, SectionTitle } from "../ui";
+import { Empty, List } from "../ui";
 
 type Json = Record<string, unknown> | null;
 
@@ -68,11 +68,11 @@ function describe(row: AuditLogRow, snap: EventSnapshot): string {
     case "moveBar":
       return `Order changed: ${bar(row.entity_id)}`;
     case "createPenaltyType":
-      return `Katalog: ${name(after)} angelegt`;
+      return `Penalty added: ${name(after)}`;
     case "updatePenaltyType":
-      return `Catalog: ${name(before)} changed`;
+      return `Penalty changed: ${name(before)}`;
     case "deletePenaltyType":
-      return `Catalog: ${name(before)} deleted`;
+      return `Penalty deleted: ${name(before)}`;
     case "updateEvent":
       return `Event settings changed (${Object.keys(after ?? {}).join(", ")})`;
     case "createEvent":
@@ -115,25 +115,21 @@ export function LogSection() {
 
   return (
     <div>
-      <SectionTitle action={<Button variant="ghost" className="-mr-3 min-h-10" onClick={() => void load()}>Refresh</Button>}>
-        Change log
-      </SectionTitle>
       {error && <p className="mb-3 text-sm text-danger">{error}</p>}
       {rows === null ? (
         <p className="text-sm text-muted">Loading…</p>
       ) : rows.length === 0 ? (
-        <Empty>No changes yet.</Empty>
+        <Empty>No changes yet</Empty>
       ) : (
-        <Card className="divide-y divide-line">
+        <List>
           {rows.map((r) => (
             <div key={r.id} className="flex gap-3 px-4 py-2.5 text-sm">
               <span className="tabular shrink-0 text-xs leading-5 text-faint">{timeOf(r.created_at)}</span>
               <span className="min-w-0 leading-5">{describe(r, snap)}</span>
             </div>
           ))}
-        </Card>
+        </List>
       )}
-      <p className="mt-2 text-xs text-faint">Every change by the admin is logged here with a timestamp.</p>
     </div>
   );
 }

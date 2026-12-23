@@ -19,14 +19,11 @@ export function FinishEventSheet({ open, onClose }: { open: boolean; onClose: ()
 
   return (
     <Sheet open={open} onClose={onClose} title="Finish event?">
-      <p className="text-sm leading-relaxed text-muted">
-        This starts the awards ceremony and archives the result as read-only. You can reopen the event later if
-        something needs fixing.
-      </p>
+      <p className="text-[15px] text-muted">Shows the awards. You can reopen it later.</p>
       <OpenBarsNotice bars={gaps} className="mt-4" />
       {unsent > 0 && (
         <p className="mt-4 text-sm font-medium text-danger" role="status">
-          {unsent} {unsent === 1 ? "entry hasn’t" : "entries haven’t"} been sent yet. You can finish once you’re back online.
+          {unsent} unsent. Finish once you’re back online.
         </p>
       )}
       <div className="mt-6 grid grid-cols-2 gap-2">
